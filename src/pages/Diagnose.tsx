@@ -1,6 +1,8 @@
-import { useState, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { buildCarePlan, CARE_PLAN_STORAGE_KEY } from "@/lib/diagnosis";
+import { useState, useEffect, useRef } from "react";
+import { Link } from "react-router-dom";
+import { buildCarePlan, CARE_PLAN_STORAGE_KEY, type CarePlan } from "@/lib/diagnosis";
+import { useAuth } from "@/contexts/AuthContext";
+import { STRIPE_CONFIG } from "@/lib/stripe-config";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
@@ -52,18 +54,12 @@ const POPULAR_PLANTS = [
   "Jade Plant"
 ];
 
-const LOADING_NOTES = [
-  "Reading the answers you just gave...",
-  "Comparing soil, light, and watering...",
-  "Writing a 7-day checklist from those answers...",
-];
-
-const Diagnose = () => {
-  const navigate = useNavigate();
+ const Diagnose = () => {
+  const { isPro, loading: accessLoading } = useAuth();
+  const resultHeading = useRef<HTMLHeadingElement>(null);
   const { toast } = useToast();
   const [step, setStep] = useState(1);
-  const [loading, setLoading] = useState(false);
-  const [loadingText, setLoadingText] = useState("");
+  const [planSaved, setPlanSaved] = useState(false);
   const [showResults, setShowResults] = useState(false);
 
   const [answers, setAnswers] = useState<QuizAnswers>({
@@ -76,33 +72,11 @@ const Diagnose = () => {
     experienceLevel: ""
   });
 
-  // Diagnostic Results State
-  const [diagnosisResult, setDiagnosisResult] = useState<any>(null);
+  const [diagnosisResult, setDiagnosisResult] = useState<CarePlan | null>(null);
 
-  // Loading animation facts
   useEffect(() => {
-    if (!loading) return;
-
-    let noteIndex = 0;
-    setLoadingText(LOADING_NOTES[0]);
-    const textInterval = setInterval(() => {
-      noteIndex = (noteIndex + 1) % LOADING_NOTES.length;
-      setLoadingText(LOADING_NOTES[noteIndex]);
-    }, 500);
-
-    const timer = setTimeout(() => {
-      const plan = buildCarePlan(answers);
-      localStorage.setItem(CARE_PLAN_STORAGE_KEY, JSON.stringify(plan));
-      setDiagnosisResult(plan);
-      setLoading(false);
-      setShowResults(true);
-    }, 900);
-
-    return () => {
-      clearInterval(textInterval);
-      clearTimeout(timer);
-    };
-  }, [loading, answers]);
+    if (showResults) resultHeading.current?.focus();
+  }, [showResults]);
 
   const updateAnswer = (key: keyof QuizAnswers, value: string) => {
     setAnswers(prev => ({ ...prev, [key]: value }));
@@ -169,7 +143,15 @@ const Diagnose = () => {
     if (step < 7) {
       setStep(prev => prev + 1);
     } else {
-      setLoading(true);
+      const plan = buildCarePlan(answers);
+      try {
+        localStorage.setItem(CARE_PLAN_STORAGE_KEY, JSON.stringify(plan));
+        setPlanSaved(true);
+      } catch {
+        setPlanSaved(false);
+      }
+      setDiagnosisResult(plan);
+      setShowResults(true);
     }
   };
 
@@ -179,7 +161,7 @@ const Diagnose = () => {
     }
   };
 
-  const currentProgress = (step / 7) * 100;
+  const currentProgress = ((step - 1) / 7) * 100;
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
@@ -187,7 +169,7 @@ const Diagnose = () => {
 
       <main className="flex-grow pt-24 pb-16">
         <div className="container mx-auto px-4 max-w-2xl">
-          {!showResults && !loading && (
+          {!showResults && (
             <div className="bg-card border border-border rounded-2xl p-6 md:p-8 shadow-card animate-fade-in-up">
               {/* Progress and Step */}
               <div className="flex items-center justify-between mb-4">
@@ -198,7 +180,8 @@ const Diagnose = () => {
                   {Math.round(currentProgress)}% Complete
                 </span>
               </div>
-              <Progress value={currentProgress} className="h-2 mb-8 bg-muted" />
+              <Progress aria-label="Assessment progress" value={currentProgress} className="h-2 mb-8 bg-muted" />
+              <p className="mb-6 text-sm text-muted-foreground">Free assessment · 7 questions · No email needed</p>
 
               {/* Question 1: Plant Name */}
               {step === 1 && (
@@ -227,7 +210,8 @@ const Diagnose = () => {
                         <button
                           key={plant}
                           type="button"
-                          onClick={() => updateAnswer("plantName", plant)}
+                          aria-pressed={answers.plantName === plant}
+                         onClick={() => updateAnswer("plantName", plant)}
                           className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all duration-150 ${
                             answers.plantName === plant
                               ? "bg-primary border-primary text-white"
@@ -267,7 +251,8 @@ const Diagnose = () => {
                       <button
                         key={opt.value}
                         type="button"
-                        onClick={() => updateAnswer("mainProblem", opt.value)}
+                        aria-pressed={answers.mainProblem === opt.value}
+                         onClick={() => updateAnswer("mainProblem", opt.value)}
                         className={`w-full text-left p-4 rounded-xl border text-sm font-semibold transition-all flex items-center justify-between ${
                           answers.mainProblem === opt.value
                             ? "bg-primary/5 border-primary text-primary shadow-sm"
@@ -303,7 +288,8 @@ const Diagnose = () => {
                       <button
                         key={opt.value}
                         type="button"
-                        onClick={() => updateAnswer("lightLevel", opt.value)}
+                        aria-pressed={answers.lightLevel === opt.value}
+                         onClick={() => updateAnswer("lightLevel", opt.value)}
                         className={`w-full text-left p-4 rounded-xl border text-sm font-semibold transition-all flex items-center justify-between ${
                           answers.lightLevel === opt.value
                             ? "bg-primary/5 border-primary text-primary shadow-sm"
@@ -343,7 +329,8 @@ const Diagnose = () => {
                       <button
                         key={opt.value}
                         type="button"
-                        onClick={() => updateAnswer("wateringFrequency", opt.value)}
+                        aria-pressed={answers.wateringFrequency === opt.value}
+                         onClick={() => updateAnswer("wateringFrequency", opt.value)}
                         className={`w-full text-left p-4 rounded-xl border text-sm font-semibold transition-all flex items-center justify-between ${
                           answers.wateringFrequency === opt.value
                             ? "bg-primary/5 border-primary text-primary shadow-sm"
@@ -381,7 +368,8 @@ const Diagnose = () => {
                       <button
                         key={opt.value}
                         type="button"
-                        onClick={() => updateAnswer("potDrainage", opt.value)}
+                        aria-pressed={answers.potDrainage === opt.value}
+                         onClick={() => updateAnswer("potDrainage", opt.value)}
                         className={`w-full text-left p-4 rounded-xl border text-sm font-semibold transition-all flex items-center justify-between ${
                           answers.potDrainage === opt.value
                             ? "bg-primary/5 border-primary text-primary shadow-sm"
@@ -420,7 +408,8 @@ const Diagnose = () => {
                       <button
                         key={opt.value}
                         type="button"
-                        onClick={() => updateAnswer("soilMoisture", opt.value)}
+                        aria-pressed={answers.soilMoisture === opt.value}
+                         onClick={() => updateAnswer("soilMoisture", opt.value)}
                         className={`w-full text-left p-4 rounded-xl border text-sm font-semibold transition-all flex items-center justify-between ${
                           answers.soilMoisture === opt.value
                             ? "bg-primary/5 border-primary text-primary shadow-sm"
@@ -458,7 +447,8 @@ const Diagnose = () => {
                       <button
                         key={opt.value}
                         type="button"
-                        onClick={() => updateAnswer("experienceLevel", opt.value)}
+                        aria-pressed={answers.experienceLevel === opt.value}
+                         onClick={() => updateAnswer("experienceLevel", opt.value)}
                         className={`w-full text-left p-4 rounded-xl border text-sm font-semibold transition-all flex items-center justify-between ${
                           answers.experienceLevel === opt.value
                             ? "bg-primary/5 border-primary text-primary shadow-sm"
@@ -502,22 +492,6 @@ const Diagnose = () => {
             </div>
           )}
 
-          {/* Loading Animation */}
-          {loading && (
-            <div className="bg-card border border-border rounded-2xl p-8 md:p-12 shadow-card text-center space-y-6 animate-pulse-soft">
-              <div className="relative w-20 h-20 mx-auto">
-                <div className="absolute inset-0 rounded-full border-4 border-primary/20 animate-spin border-t-primary" />
-                <Leaf className="w-10 h-10 text-primary absolute inset-0 m-auto animate-bounce" />
-              </div>
-              <div className="space-y-2">
-                <h3 className="text-xl font-bold font-heading text-foreground">Building your checklist</h3>
-                <p className="text-sm text-muted-foreground h-6 font-body transition-all duration-200">
-                  {loadingText}
-                </p>
-              </div>
-            </div>
-          )}
-
           {/* Diagnosis Results Display */}
           {showResults && diagnosisResult && (
             <div className="space-y-8 animate-fade-in-up">
@@ -527,8 +501,8 @@ const Diagnose = () => {
                   <AlertTriangle className="w-3.5 h-3.5" /> Diagnosis Completed
                 </div>
 
-                <h2 className="text-2xl sm:text-3xl font-bold font-heading text-foreground">
-                  Likely issue for {diagnosisResult.plantName}
+                <h2 ref={resultHeading} tabIndex={-1} className="text-2xl sm:text-3xl font-bold font-heading text-foreground">
+                  Assessment for {diagnosisResult.plantName}
                   <br />
                   <span className="text-red-600">{diagnosisResult.title}</span>
                 </h2>
@@ -536,6 +510,7 @@ const Diagnose = () => {
                 <p className="text-sm text-muted-foreground font-body leading-relaxed border-t border-border pt-4">
                   {diagnosisResult.description}
                 </p>
+                <p className="text-sm text-muted-foreground">Based on your questionnaire answers, not a laboratory test or photo analysis. Confirm the signs before treating.</p>
               </div>
 
               {/* What to do today */}
@@ -554,10 +529,10 @@ const Diagnose = () => {
                   <Calendar className="w-5 h-5 text-primary" /> 7-Day Rescue Sequence
                 </h3>
                 <p className="text-xs text-muted-foreground font-body mb-4">
-                  We have saved this checklist. You can track your daily progress in the <Link to="/care-plan" className="text-primary hover:underline font-bold">Care Plan</Link> tab.
+                  {planSaved ? <>Saved on this device. Track your daily progress in <Link to="/care-plan" className="text-primary hover:underline font-bold">Care Plan</Link>.</> : "Your browser could not save this checklist. You can still read the plan below."}
                 </p>
                 <div className="space-y-3">
-                  {diagnosisResult.rescueDays.map((dayText: string, index: number) => (
+                  {diagnosisResult.rescueDays.map((dayText, index) => (
                     <div key={index} className="flex gap-3 items-start text-sm border-b border-border/40 pb-2.5 last:border-0 last:pb-0">
                       <div className="w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center text-primary text-xs font-bold shrink-0 mt-0.5">
                         {index + 1}
@@ -604,7 +579,7 @@ const Diagnose = () => {
                   <XCircle className="w-5 h-5 text-red-500" /> Mistakes to Avoid:
                 </h3>
                 <ul className="list-disc pl-5 text-sm text-red-900 font-body space-y-1.5">
-                  {diagnosisResult.mistakes.map((mistake: string, idx: number) => (
+                  {diagnosisResult.mistakes.map((mistake, idx) => (
                     <li key={idx}>{mistake}</li>
                   ))}
                 </ul>
@@ -617,7 +592,7 @@ const Diagnose = () => {
                     <BookOpen className="w-5 h-5 text-primary" /> Recommended Care Guides
                   </h3>
                   <div className="grid grid-cols-1 gap-2.5">
-                    {diagnosisResult.relatedGuides.map((guide: any, idx: number) => (
+                    {diagnosisResult.relatedGuides.map((guide, idx) => (
                       <Link
                         key={idx}
                         to={guide.link}
@@ -631,9 +606,39 @@ const Diagnose = () => {
                 </div>
               )}
 
+              <section aria-labelledby="continue-care-title" className="rounded-2xl border border-primary/25 bg-primary/5 p-5 sm:p-8 space-y-4">
+                <div className="flex items-center gap-2 text-primary text-sm font-semibold">
+                  <Sparkles className="h-5 w-5" aria-hidden="true" /> Continue caring for your plant
+                </div>
+                <h3 id="continue-care-title" className="font-heading text-xl font-bold text-foreground">
+                  {isPro ? "Keep your progress in your garden" : "Turn your rescue plan into a lasting care routine"}
+                </h3>
+                {isPro ? (
+                  <p className="text-sm text-muted-foreground">Open your garden or identify a plant from a photo with your existing Pro access.</p>
+                ) : (
+                  <>
+                    <p className="text-sm text-muted-foreground">Your assessment and seven-day plan stay free. Pro adds tools for ongoing care:</p>
+                    <ul className="space-y-2 text-sm text-foreground">
+                      {["AI plant identification from photos", "Saved plant records and care calendar", "Plant health journal and progress tracking"].map((feature) => (
+                        <li key={feature} className="flex items-start gap-2"><CheckCircle2 className="h-4 w-4 shrink-0 text-primary mt-0.5" aria-hidden="true" />{feature}</li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+                {!accessLoading && (
+                  <div className="flex flex-col sm:flex-row gap-3">
+                    <Button asChild className="min-h-12 rounded-xl font-bold">
+                      <Link to={isPro ? "/my-garden" : "/settings"}>{isPro ? "Open My Garden" : `Unlock Pro — ${STRIPE_CONFIG.pro.price}`} <ArrowRight className="h-4 w-4 ml-2" /></Link>
+                    </Button>
+                    {isPro && <Button asChild variant="outline" className="min-h-12 rounded-xl"><Link to="/plant-identifier">Identify a Plant</Link></Button>}
+                  </div>
+                )}
+                {!isPro && <p className="text-xs text-muted-foreground">One-time payment · No subscription · Secure Stripe Checkout</p>}
+              </section>
+
               {/* Action Buttons */}
               <div className="flex flex-col sm:flex-row gap-4 pt-4">
-                <Button
+                {planSaved && <Button
                   asChild
                   size="lg"
                   className="flex-1 rounded-xl bg-primary text-white font-bold h-14 hover:scale-[1.02] transition-transform shadow-md"
@@ -641,7 +646,7 @@ const Diagnose = () => {
                   <Link to="/free-pdf" className="flex items-center justify-center gap-2">
                     <FileText className="w-5 h-5" /> Generate Free PDF Care Guide
                   </Link>
-                </Button>
+                </Button>}
 
                 <Button
                   type="button"
@@ -649,6 +654,8 @@ const Diagnose = () => {
                   onClick={() => {
                     setStep(1);
                     setShowResults(false);
+                    setPlanSaved(false);
+                    setDiagnosisResult(null);
                     setAnswers({
                       plantName: "",
                       mainProblem: "",

@@ -42,17 +42,17 @@ const Index = () => {
         <div className="container mx-auto px-4 max-w-6xl text-center">
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/20 mb-6 animate-fade-in-up">
             <Sparkles className="w-4 h-4 text-primary" />
-            <span className="text-xs font-semibold text-primary">No Signup Required • 100% Instant Value</span>
+            <span className="text-xs font-semibold text-primary">Free assessment · No signup required</span>
           </div>
 
           <h1 className="font-heading text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-extrabold text-foreground tracking-tight mb-6 animate-fade-in-up">
-            Thrive, Don't Just
+            What's wrong with your plant?
             <br />
-            <span className="text-gradient-primary">Survive.</span>
+            <span className="text-gradient-primary">Know what to do next.</span>
           </h1>
 
           <p className="text-base sm:text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed mb-10 md:mb-12 font-body">
-            Get professional plant diagnostics and a personalized 7-day rescue care plan in under 60 seconds. Free, simple, and tailored specifically to your plant.
+            Yellow leaves, brown tips or wilting? Answer seven questions to explore likely causes and get a personalized seven-day care plan. Free, with no account or credit card required.
           </p>
 
           {/* Action CTAs Grid */}
@@ -68,12 +68,12 @@ const Index = () => {
                   Diagnose My Plant
                 </h3>
                 <p className="text-sm text-muted-foreground leading-relaxed mb-6 font-body">
-                  Experiencing yellow leaves, spots, or wilting? Answer 7 quick questions to identify the root cause instantly.
+                  Experiencing yellow leaves, spots, or wilting? Answer 7 quick questions to explore likely causes and the next steps.
                 </p>
               </div>
               <Button asChild size="lg" className="w-full justify-between rounded-xl font-bold bg-primary text-white hover:bg-primary/95 group-hover:scale-[1.01] transition-transform">
                 <Link to="/diagnose">
-                  Start Quiz <ArrowRight className="w-4 h-4" />
+                  Start Free Assessment <ArrowRight className="w-4 h-4" />
                 </Link>
               </Button>
             </div>
@@ -135,7 +135,7 @@ const Index = () => {
           {/* Value Steps Section */}
           <div className="mt-8 border-t border-border pt-16 max-w-4xl mx-auto">
             <h2 className="font-heading text-2xl md:text-3xl font-bold text-foreground mb-12">
-              Value in Under 60 Seconds
+              Three Steps to a Clearer Care Plan
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-8 text-center">
               <div className="flex flex-col items-center">
@@ -178,20 +178,20 @@ const Index = () => {
                 <span>Private & Zero Obligation</span>
               </div>
               <h3 className="font-heading text-xl md:text-2xl font-bold text-foreground">
-                No credit cards. No passwords. Just care.
+                Free plant help without an account.
               </h3>
               <p className="text-sm text-muted-foreground leading-relaxed font-body">
-                We believe plant care should be instant and friction-free. We save your diagnosis strictly on your local browser database, so your data stays entirely yours.
+                Your free assessment is generated from your answers and saved on this device when browser storage is available. Pro purchases and AI identification use separate online services.
               </p>
             </div>
             <div className="flex flex-row md:flex-col gap-4 w-full md:w-auto">
               <div className="bg-background rounded-xl p-3 border border-border text-center flex-1 md:flex-none">
-                <div className="text-2xl font-black text-primary">60s</div>
-                <div className="text-xxs uppercase tracking-wider text-muted-foreground">Time to PDF</div>
+                <div className="text-2xl font-black text-primary">7</div>
+                <div className="text-xxs uppercase tracking-wider text-muted-foreground">Questions</div>
               </div>
               <div className="bg-background rounded-xl p-3 border border-border text-center flex-1 md:flex-none">
-                <div className="text-2xl font-black text-secondary-foreground">100%</div>
-                <div className="text-xxs uppercase tracking-wider text-muted-foreground">Free Access</div>
+                <div className="text-2xl font-black text-secondary-foreground">$0</div>
+                <div className="text-xxs uppercase tracking-wider text-muted-foreground">Assessment</div>
               </div>
             </div>
           </div>
