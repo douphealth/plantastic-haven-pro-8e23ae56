@@ -24,6 +24,7 @@ type PlantWrite = {
   next_water_date: string;
   water_interval_days?: number;
   plant_id?: string | null;
+  photo_url?: string | null;
 };
 
 export async function insertGardenPlant(input: {
@@ -34,6 +35,7 @@ export async function insertGardenPlant(input: {
   notes?: string;
   waterIntervalDays: number;
   plantId?: string | null;
+  photoUrl?: string | null;
 }) {
   const interval = clampWaterInterval(input.waterIntervalDays);
   const payload: PlantWrite = {
@@ -48,6 +50,7 @@ export async function insertGardenPlant(input: {
     next_water_date: nextWaterIso(interval),
     water_interval_days: interval,
     plant_id: input.plantId || null,
+    photo_url: input.photoUrl || null,
   };
 
   const first = await db.from("user_plants").insert(payload).select("id");

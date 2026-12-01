@@ -322,6 +322,10 @@ async function identify(request: Request, env: Env) {
     return fail("Daily identification limit reached. Try again tomorrow.", 429, "RATE_LIMIT");
   }
 
+  // Count valid attempts, including failed inference, rather than only successful results.
+  // Cache counters are best-effort and not a globally atomic quota.
+  await dailyCount(counterKey, true);
+
   const prompt = image
     ? "Identify this plant from the photo." + (description ? " Owner's notes: " + description : "")
     : "Identify this plant: " + description;
@@ -371,14 +375,12 @@ async function identify(request: Request, env: Env) {
   if (!parsed || typeof parsed.name !== "string" || !parsed.name.trim()) {
     return fail("The identifier could not name a plant. Try a clearer photo or add a description.", 502);
   }
-  await dailyCount(counterKey, true);
-
-  const text = (value: unknown) => (typeof value === "string" ? value : "");
+  const text = (value: unknown) => (typeof value === "string" ? value.trim().slice(0, 1600) : "");
   return json({
-    name: parsed.name,
+    name: parsed.name.trim().slice(0, 160),
     scientific_name: text(parsed.scientific_name),
     description: text(parsed.description),
-    care_tips: Array.isArray(parsed.care_tips) ? parsed.care_tips.filter((t) => typeof t === "string").slice(0, 8) : [],
+    care_tips: Array.isArray(parsed.care_tips) ? parsed.care_tips.filter((t): t is string => typeof t === "string").slice(0, 8).map(t => t.trim().slice(0, 600)) : [],
     toxicity: text(parsed.toxicity),
     difficulty: text(parsed.difficulty),
     light: text(parsed.light),
