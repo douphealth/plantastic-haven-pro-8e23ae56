@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, BookOpen, CalendarDays, CheckCircle2, FileText, Leaf, Scan, ShieldCheck, Sprout } from "lucide-react";
 import { readStoredCarePlan } from "@/lib/diagnosis";
+import { readAssessmentDraft } from "@/lib/assessmentDraft";
 import { useAuth } from "@/contexts/AuthContext";
 import Navbar from "@/components/Navbar";
 import PricingSection from "@/components/PricingSection";
@@ -13,6 +14,7 @@ import heroPlants from "@/assets/hero-plants.jpg";
 const Index = () => {
   const { isPro } = useAuth();
   const [savedPlant, setSavedPlant] = useState("");
+  const [draft] = useState(readAssessmentDraft);
   useEffect(() => { setSavedPlant(readStoredCarePlan()?.plantName || ""); }, []);
   return (
     <div className="min-h-screen flex flex-col bg-background">
@@ -30,7 +32,7 @@ const Index = () => {
               </p>
               <div className="mt-8 flex flex-col sm:flex-row gap-3">
                 <Button asChild size="lg" className="min-h-14 rounded-full px-7 font-semibold text-base whitespace-normal">
-                  <Link to="/diagnose">Start free plant check <ArrowRight aria-hidden="true" /></Link>
+                  <Link to="/diagnose">{draft ? "Continue free plant check" : "Start free plant check"} <ArrowRight aria-hidden="true" /></Link>
                 </Button>
                 <Button asChild variant="outline" size="lg" className="min-h-14 rounded-full px-7 font-semibold whitespace-normal">
                   <Link to={savedPlant ? "/care-plan" : "/free-pdf"}>{savedPlant ? "Continue my plan" : "See a sample care guide"}</Link>
@@ -39,6 +41,7 @@ const Index = () => {
               <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
                 {["No account", "No card", "Seven questions"].map(t=><span key={t} className="flex items-center gap-1.5"><CheckCircle2 className="h-4 w-4 text-primary" aria-hidden="true"/>{t}</span>)}
               </div>
+              {draft && <p className="mt-4 text-sm text-muted-foreground">Saved assessment for <strong className="text-foreground">{draft.answers.plantName}</strong> · Question {draft.step} of 7</p>}
               {isPro && <Link className="mt-6 inline-flex gap-2 items-center font-semibold text-primary hover:underline" to="/dashboard">Open my Pro workspace <ArrowRight className="h-4 w-4"/></Link>}
             </div>
             <div className="pc-hero-image relative overflow-hidden rounded-[2rem] border border-border bg-muted min-h-[330px]">
