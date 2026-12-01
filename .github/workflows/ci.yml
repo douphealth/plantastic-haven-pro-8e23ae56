@@ -35,3 +35,22 @@ jobs:
 
       - name: Production build
         run: npm run build
+
+      - name: Install Chromium for isolated browser tests
+        if: github.event_name == 'pull_request'
+        run: npx playwright install --with-deps chromium
+
+      - name: Desktop and mobile smoke tests
+        if: github.event_name == 'pull_request'
+        run: npx playwright test
+
+      - name: Browser QA evidence
+        if: always() && github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: procare-browser-qa
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 7
