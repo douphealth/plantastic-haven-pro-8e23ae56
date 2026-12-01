@@ -66,6 +66,10 @@ export function readLicense(): StoredLicense | null {
 export function saveLicense(license: string, email: string): StoredLicense {
   const stored = { license, email, checkedAt: Date.now() };
   localStorage.setItem(LICENSE_KEY, JSON.stringify(stored));
+  const persisted = readLicense();
+  if (persisted?.license !== license || persisted.email !== email) {
+    throw new Error("Pro license could not be stored in this browser");
+  }
   return stored;
 }
 
@@ -87,7 +91,13 @@ export async function revalidateLicense(force = false): Promise<StoredLicense | 
     clearLicense();
     return null;
   }
-  return saveLicense(stored.license, stored.email);
+  try {
+    return saveLicense(stored.license, stored.email);
+  } catch {
+    // Do not make an already verified purchase fail because the timestamp could not be refreshed.
+    const persisted = readLicense();
+    return persisted?.license === stored.license && persisted.email === stored.email ? persisted : null;
+  }
 }
 
 export async function startCheckout(email: string) {
@@ -98,12 +108,21 @@ export async function startCheckout(email: string) {
   return result;
 }
 
-export async function verifyCheckout(sessionId: string) {
-  const result = await postApi<GrantResponse>("/api/verify", { sessionId });
-  if (result.data?.isPro && result.data.license && result.data.email) {
-    saveLicense(result.data.license, result.data.email);
+function acceptGrant(result: ApiResult<GrantResponse>): ApiResult<GrantResponse> {
+  if (!result.data?.isPro) return result;
+  if (!result.data.license || !result.data.email) {
+    return { data: null, error: "The purchase response was incomplete. If you paid, restore your purchase instead of paying again.", status: result.status, code: "PRO_GRANT_INCOMPLETE" };
   }
-  return result;
+  try {
+    saveLicense(result.data.license, result.data.email);
+    return result;
+  } catch {
+    return { data: null, error: "Your Stripe purchase is verified, but this browser could not save Pro access. Enable site storage or use another browser, then restore with your purchase email. Do not pay again.", status: result.status, code: "PRO_STORAGE_UNAVAILABLE" };
+  }
+}
+
+export async function verifyCheckout(sessionId: string) {
+  return acceptGrant(await postApi<GrantResponse>("/api/verify", { sessionId }));
 }
 
 export async function requestRestore(email: string) {
@@ -111,9 +130,5 @@ export async function requestRestore(email: string) {
 }
 
 export async function confirmRestore(token: string) {
-  const result = await postApi<GrantResponse>("/api/restore/confirm", { token });
-  if (result.data?.isPro && result.data.license && result.data.email) {
-    saveLicense(result.data.license, result.data.email);
-  }
-  return result;
+  return acceptGrant(await postApi<GrantResponse>("/api/restore/confirm", { token }));
 }
