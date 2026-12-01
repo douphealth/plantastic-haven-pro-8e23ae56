@@ -1,9 +1,11 @@
 import { Check, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
+import { STRIPE_CONFIG } from "@/lib/stripe-config";
+import { useAuth } from "@/contexts/AuthContext";
 
 const freeTier = [
-  "60-second plant problem diagnosis",
+  "Seven-question plant assessment",
   "Personalized 7-day rescue care plan",
   "Custom plant-care PDF export",
   "Plant care masterclass guides",
@@ -17,14 +19,15 @@ const proTier = [
   "AI plant identifier",
   "Plant health tracking and journal",
   "Saved progress through the care lessons",
-  "Lifetime access after one payment",
+  "One-time purchase; no subscription",
 ];
 
 const PricingSection = () => {
-  const proCtaHref = "/settings";
+  const { isPro } = useAuth();
+  const proCtaHref = isPro ? "/dashboard" : "/settings";
 
   return (
-    <section id="pricing" className="py-24 bg-background">
+    <section id="pricing" className="py-16 md:py-24 bg-card border-y border-border">
       <div className="container mx-auto px-4">
         <div className="text-center max-w-2xl mx-auto mb-16">
           <span className="inline-block px-4 py-1.5 rounded-full bg-accent text-accent-foreground text-sm font-medium mb-4">
@@ -68,14 +71,14 @@ const PricingSection = () => {
               variant="heroOutline"
               className="w-full h-12 rounded-xl"
             >
-              <Link to="/diagnose">Start Free Diagnosis</Link>
+              <Link to="/diagnose">Start Free Assessment</Link>
             </Button>
           </div>
 
           <div className="rounded-2xl p-8 shadow-elevated flex flex-col relative overflow-hidden bg-primary text-primary-foreground border-2 border-primary">
             <div className="absolute top-4 right-4 flex items-center gap-1 px-3 py-1 rounded-full bg-secondary text-secondary-foreground text-xs font-bold">
               <Star className="w-3 h-3" />
-              LIFETIME
+              ONE-TIME
             </div>
             <div className="mb-6">
               <h3 className="font-heading text-2xl font-bold">Pro</h3>
@@ -84,7 +87,7 @@ const PricingSection = () => {
               </p>
             </div>
             <div className="mb-8">
-              <span className="font-heading text-5xl font-bold">$7.99</span>
+              <span className="font-heading text-5xl font-bold">{STRIPE_CONFIG.pro.price}</span>
               <span className="text-primary-foreground/70 ml-2">one-time</span>
             </div>
             <ul className="space-y-3 flex-1 mb-8">
@@ -102,7 +105,7 @@ const PricingSection = () => {
               variant="gold"
               className="w-full h-12 rounded-xl text-base"
             >
-              <Link to={proCtaHref}>Unlock Pro — $7.99</Link>
+              <Link to={proCtaHref}>{isPro ? "Open Pro workspace" : `Unlock Pro — ${STRIPE_CONFIG.pro.price}`}</Link>
             </Button>
             <p className="text-center text-xs text-primary-foreground/60 mt-3">
               Secure Stripe Checkout. One payment. No subscription.

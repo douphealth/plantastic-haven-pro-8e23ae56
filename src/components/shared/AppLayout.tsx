@@ -1,99 +1,30 @@
 import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
-import logoLeaf from "@/assets/logo-leaf.png";
-import {
-  LayoutDashboard, Leaf, Calendar, Scan, Settings, Menu, Mail
-} from "lucide-react";
-import { useState } from "react";
-
-const navItems = [
-  { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { to: "/my-garden", label: "My Garden", icon: Leaf },
-  { to: "/care-calendar", label: "Care Calendar", icon: Calendar },
-  { to: "/plant-identifier", label: "AI Scanner", icon: Scan },
-  { to: "/email-sequences", label: "Care Sequences", icon: Mail },
-  { to: "/settings", label: "Settings", icon: Settings },
-];
-
-const AppLayout = ({ children }: { children: React.ReactNode }) => {
-  const { pathname } = useLocation();
-  const { email } = useAuth();
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-
-  const Sidebar = ({ mobile = false }: { mobile?: boolean }) => (
-    <div className={`flex flex-col h-full bg-card border-r border-border ${mobile ? "w-64" : "w-64 hidden lg:flex"}`}>
-      <div className="p-4 border-b border-border">
-        <Link to="/" className="flex items-center gap-2">
-          <img src={logoLeaf} alt="PlantasticHaven" className="w-8 h-8" />
-          <span className="font-heading text-lg font-bold text-foreground">
-            Plantastic<span className="text-primary">Haven</span>
-          </span>
-        </Link>
-      </div>
-      <nav className="flex-1 p-3 space-y-1">
-        {navItems.map((item) => {
-          const active =
-            item.to === "/my-garden"
-              ? pathname === item.to || pathname.startsWith("/plant/")
-              : pathname === item.to;
-          return (
-            <Link
-              key={item.to}
-              to={item.to}
-              onClick={() => setSidebarOpen(false)}
-              className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
-                active
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-              }`}
-            >
-              <item.icon className="w-5 h-5" />
-              {item.label}
-            </Link>
-          );
-        })}
-      </nav>
-      <div className="p-3 border-t border-border space-y-2">
-        <p className="px-3 text-xs text-muted-foreground truncate">
-          {email ? `Pro · ${email}` : "Free tools"}
-        </p>
-        <p className="px-3 text-[11px] text-muted-foreground/80">Your garden is saved in this browser.</p>
-      </div>
+import { LayoutDashboard, Leaf, Calendar, Scan, Settings, Menu, Mail, ArrowLeft, Sprout } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetTitle, SheetDescription, SheetTrigger } from "@/components/ui/sheet";
+const navItems=[{to:"/dashboard",label:"Overview",icon:LayoutDashboard},{to:"/my-garden",label:"My garden",icon:Leaf},{to:"/care-calendar",label:"Care calendar",icon:Calendar},{to:"/plant-identifier",label:"Plant identifier",icon:Scan},{to:"/email-sequences",label:"Care lessons",icon:Mail},{to:"/settings",label:"Settings",icon:Settings}];
+const AppLayout=({children}:{children:ReactNode})=>{
+  const {pathname}=useLocation();
+  const {email}=useAuth();
+  const [open,setOpen]=useState(false);
+  const links=<nav aria-label="Pro workspace" className="space-y-1.5">{navItems.map(({to,label,icon:Icon})=>{
+    const active=pathname===to||(to==="/my-garden"&&pathname.startsWith("/plant/"));
+    return <Link key={to} to={to} onClick={()=>setOpen(false)} aria-current={active?"page":undefined} className={"flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold "+(active?"bg-primary text-primary-foreground":"text-muted-foreground hover:bg-accent hover:text-accent-foreground")}><Icon className="h-5 w-5 shrink-0" aria-hidden="true"/>{label}</Link>
+  })}</nav>;
+  return <div className="min-h-screen bg-background lg:grid lg:grid-cols-[245px_minmax(0,1fr)]">
+    <aside className="hidden lg:flex lg:sticky lg:top-0 lg:h-screen flex-col border-r border-border bg-card p-5 overflow-y-auto">
+      <Link to="/" className="mb-9 flex items-center gap-3"><span className="ph-icon"><Sprout className="h-5 w-5"/></span><div><p className="font-heading text-lg font-bold">PlantasticHaven</p><p className="text-xs text-muted-foreground">Pro workspace</p></div></Link>
+      {links}
+      <div className="mt-auto pt-6 space-y-3"><Link to="/" className="flex gap-2 items-center text-sm font-medium text-muted-foreground hover:text-primary"><ArrowLeft className="h-4 w-4"/> Free tools</Link><p className="text-xs text-muted-foreground break-all">{email || "Pro workspace"}</p><p className="text-xs text-muted-foreground">Garden records stay in this browser.</p></div>
+    </aside>
+    <div className="min-w-0">
+      <header className="flex lg:hidden items-center justify-between gap-3 border-b border-border bg-card px-4 py-3"><Link to="/" className="flex items-center gap-2 font-heading font-bold"><Sprout className="text-primary h-5 w-5"/>PlantasticHaven</Link>
+        <Sheet open={open} onOpenChange={setOpen}><SheetTrigger asChild><Button variant="outline" size="icon" aria-label="Open workspace menu"><Menu/></Button></SheetTrigger><SheetContent side="left" className="w-[min(90vw,340px)] overflow-y-auto"><SheetTitle>Pro workspace</SheetTitle><SheetDescription>Your garden and care tools</SheetDescription><div className="mt-6">{links}</div><Link onClick={()=>setOpen(false)} to="/" className="mt-6 flex items-center gap-2 text-sm text-primary"><ArrowLeft className="h-4 w-4"/>Free tools</Link></SheetContent></Sheet>
+      </header>
+      <main id="main-content" className="min-w-0 px-4 py-6 sm:p-7 lg:p-10">{children}</main>
     </div>
-  );
-
-  return (
-    <div className="min-h-screen flex bg-background">
-      <Sidebar />
-
-      {/* Mobile overlay */}
-      {sidebarOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden">
-          <div className="absolute inset-0 bg-foreground/50" onClick={() => setSidebarOpen(false)} />
-          <div className="relative z-10 h-full">
-            <Sidebar mobile />
-          </div>
-        </div>
-      )}
-
-      <div className="flex-1 flex flex-col min-h-screen">
-        {/* Mobile header */}
-        <header className="lg:hidden flex items-center justify-between h-14 px-4 border-b border-border bg-card">
-          <button onClick={() => setSidebarOpen(true)} className="text-foreground" aria-label="Open menu">
-            <Menu className="w-6 h-6" />
-          </button>
-          <span className="font-heading text-lg font-bold text-foreground">
-            Plantastic<span className="text-primary">Haven</span>
-          </span>
-          <div className="w-6" />
-        </header>
-
-        <main className="flex-1 p-4 md:p-6 lg:p-8 overflow-auto">
-          {children}
-        </main>
-      </div>
-    </div>
-  );
+  </div>
 };
-
 export default AppLayout;

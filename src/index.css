@@ -4,8 +4,8 @@
 
 @layer base {
   :root {
-    --background: 140 20% 98%;
-    --foreground: 150 30% 10%;
+    --background: 43 33% 97%;
+    --foreground: 155 28% 13%;
 
     --card: 0 0% 100%;
     --card-foreground: 150 30% 10%;
@@ -13,14 +13,14 @@
     --popover: 0 0% 100%;
     --popover-foreground: 150 30% 10%;
 
-    --primary: 152 60% 36%;
+    --primary: 153 48% 28%;
     --primary-foreground: 0 0% 100%;
 
     --secondary: 45 80% 55%;
     --secondary-foreground: 30 50% 15%;
 
     --muted: 140 15% 93%;
-    --muted-foreground: 150 10% 45%;
+    --muted-foreground: 151 10% 39%;
 
     --accent: 152 40% 90%;
     --accent-foreground: 152 60% 25%;
@@ -28,7 +28,7 @@
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 210 40% 98%;
 
-    --border: 140 15% 88%;
+    --border: 145 13% 86%;
     --input: 140 15% 88%;
     --ring: 152 60% 36%;
 
@@ -175,3 +175,13 @@
   background-size: 200% auto;
   animation: shimmer 3s linear infinite;
 }
+
+@layer components {
+  .ph-eyebrow { @apply flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-primary; }
+  .ph-panel { @apply rounded-2xl border border-border bg-card text-card-foreground shadow-sm; }
+  .ph-icon { @apply inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground; }
+}
+:where(a, button, summary, input, textarea, select):focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 3px; }
+img { max-width: 100%; }
+:where(main, section, article) { min-width: 0; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; scroll-behavior: auto !important; transition-duration: 0.01ms !important; } }
