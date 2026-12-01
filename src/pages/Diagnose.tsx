@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { clearAssessmentDraft, emptyAssessment, readAssessmentDraft, saveAssessmentDraft } from "@/lib/assessmentDraft";
 import { Link, useSearchParams } from "react-router-dom";
 import { lookupCatalogPlant } from "@/lib/plantCatalog";
 import { buildCarePlan, CARE_PLAN_STORAGE_KEY, type CarePlan } from "@/lib/diagnosis";
@@ -62,19 +63,19 @@ const POPULAR_PLANTS = [
   const requestedPlant = lookupCatalogPlant(searchParams.get("plant") || "");
   const resultHeading = useRef<HTMLHeadingElement>(null);
   const { toast } = useToast();
-  const [step, setStep] = useState(1);
+  const requestedName = requestedPlant?.scientific_name || requestedPlant?.name || "";
+  const [initialDraft] = useState(() => {
+    const draft = readAssessmentDraft();
+    return draft && (!requestedName || draft.answers.plantName === requestedName) ? draft : null;
+  });
+  const [step, setStep] = useState(initialDraft?.step ?? 1);
   const [planSaved, setPlanSaved] = useState(false);
   const [showResults, setShowResults] = useState(false);
-
-  const [answers, setAnswers] = useState<QuizAnswers>({
-    plantName: requestedPlant?.scientific_name || requestedPlant?.name || "",
-    mainProblem: "",
-    lightLevel: "",
-    wateringFrequency: "",
-    potDrainage: "",
-    soilMoisture: "",
-    experienceLevel: ""
-  });
+  const [draftTouched, setDraftTouched] = useState(Boolean(initialDraft));
+  const [draftStatus, setDraftStatus] = useState<"idle" | "saved" | "unavailable">(initialDraft ? "saved" : "idle");
+  const questionCard = useRef<HTMLDivElement>(null);
+  const previousStep = useRef(step);
+  const [answers, setAnswers] = useState<QuizAnswers>(() => initialDraft?.answers || emptyAssessment(requestedName));
 
   const [diagnosisResult, setDiagnosisResult] = useState<CarePlan | null>(null);
 
@@ -82,7 +83,36 @@ const POPULAR_PLANTS = [
     if (showResults) resultHeading.current?.focus();
   }, [showResults]);
 
+  useEffect(() => {
+    if (!draftTouched || showResults) return;
+    if (!answers.plantName.trim()) {
+      setDraftStatus(clearAssessmentDraft() ? "idle" : "unavailable");
+      return;
+    }
+    setDraftStatus(saveAssessmentDraft(step, answers) ? "saved" : "unavailable");
+  }, [answers, step, draftTouched, showResults]);
+
+  useEffect(() => {
+    if (previousStep.current !== step && !showResults) {
+      const heading = questionCard.current?.querySelector<HTMLHeadingElement>("h2");
+      heading?.focus();
+    }
+    previousStep.current = step;
+  }, [step, showResults]);
+
+  const resetAssessment = () => {
+    const cleared = clearAssessmentDraft();
+    setDraftTouched(false);
+    setDraftStatus(cleared ? "idle" : "unavailable");
+    setStep(1);
+    setShowResults(false);
+    setPlanSaved(false);
+    setDiagnosisResult(null);
+    setAnswers(emptyAssessment());
+  };
+
   const updateAnswer = (key: keyof QuizAnswers, value: string) => {
+    setDraftTouched(true);
     setAnswers(prev => ({ ...prev, [key]: value }));
   };
 
@@ -144,6 +174,7 @@ const POPULAR_PLANTS = [
       return;
     }
 
+    setDraftTouched(true);
     if (step < 7) {
       setStep(prev => prev + 1);
     } else {
@@ -151,8 +182,11 @@ const POPULAR_PLANTS = [
       try {
         localStorage.setItem(CARE_PLAN_STORAGE_KEY, JSON.stringify(plan));
         setPlanSaved(true);
+        clearAssessmentDraft();
+        setDraftTouched(false);
       } catch {
         setPlanSaved(false);
+        saveAssessmentDraft(step, answers);
       }
       setDiagnosisResult(plan);
       setShowResults(true);
@@ -171,10 +205,21 @@ const POPULAR_PLANTS = [
     <div className="min-h-screen flex flex-col bg-background">
       <Navbar />
 
-      <main id="main-content" className="flex-grow pt-24 pb-16">
+      <main id="main-content" className="pc-v2-assessment flex-grow pt-24 pb-16">
         <div className="container mx-auto px-4 max-w-2xl">
           {!showResults && (
-            <div className="bg-card border border-border rounded-2xl p-6 md:p-8 shadow-card animate-fade-in-up">
+            <div ref={questionCard} className="pc-v2-question-card bg-card border border-border rounded-2xl p-6 md:p-8 shadow-card animate-fade-in-up">
+              <header className="mb-6 space-y-3">
+                <p className="ph-eyebrow"><Leaf className="h-4 w-4" aria-hidden="true"/> Free plant assessment</p>
+                <h1 className="font-heading text-3xl font-bold text-foreground">Houseplant problem checker</h1>
+                <p className="text-sm leading-relaxed text-muted-foreground">Answer seven questions about your plant's conditions to get a practical, personalized rescue checklist.</p>
+                <div className="flex flex-wrap items-center justify-between gap-2 min-h-6">
+                  <p role="status" className="text-xs text-muted-foreground">
+                    {draftStatus === "saved" ? "Draft saved on this device." : draftStatus === "unavailable" ? "Draft could not be saved. Keep this page open." : "No sign-up or payment required."}
+                  </p>
+                  {draftTouched && <Button type="button" variant="ghost" size="sm" onClick={resetAssessment}>Discard draft &amp; restart</Button>}
+                </div>
+              </header>
               {/* Progress and Step */}
               <div className="flex items-center justify-between mb-4">
                 <span className="text-xs font-bold text-primary uppercase tracking-wider">
@@ -191,7 +236,7 @@ const POPULAR_PLANTS = [
               {step === 1 && (
                 <div className="space-y-6">
                   <div className="space-y-2">
-                    <h2 className="text-2xl font-bold font-heading text-foreground">
+                    <h2 tabIndex={-1} className="text-2xl font-bold font-heading text-foreground outline-none">
                       What is your plant's name?
                     </h2>
                     <p className="text-sm text-muted-foreground font-body">
@@ -236,7 +281,7 @@ const POPULAR_PLANTS = [
               {step === 2 && (
                 <div className="space-y-6">
                   <div className="space-y-2">
-                    <h2 className="text-2xl font-bold font-heading text-foreground">
+                    <h2 tabIndex={-1} className="text-2xl font-bold font-heading text-foreground outline-none">
                       What is the main problem?
                     </h2>
                     <p className="text-sm text-muted-foreground font-body">
@@ -277,7 +322,7 @@ const POPULAR_PLANTS = [
               {step === 3 && (
                 <div className="space-y-6">
                   <div className="space-y-2">
-                    <h2 className="text-2xl font-bold font-heading text-foreground">
+                    <h2 tabIndex={-1} className="text-2xl font-bold font-heading text-foreground outline-none">
                       What light level does it get?
                     </h2>
                     <p className="text-sm text-muted-foreground font-body">
@@ -317,7 +362,7 @@ const POPULAR_PLANTS = [
               {step === 4 && (
                 <div className="space-y-6">
                   <div className="space-y-2">
-                    <h2 className="text-2xl font-bold font-heading text-foreground">
+                    <h2 tabIndex={-1} className="text-2xl font-bold font-heading text-foreground outline-none">
                       How often do you water it?
                     </h2>
                     <p className="text-sm text-muted-foreground font-body">
@@ -358,7 +403,7 @@ const POPULAR_PLANTS = [
               {step === 5 && (
                 <div className="space-y-6">
                   <div className="space-y-2">
-                    <h2 className="text-2xl font-bold font-heading text-foreground">
+                    <h2 tabIndex={-1} className="text-2xl font-bold font-heading text-foreground outline-none">
                       Does the pot have drainage holes?
                     </h2>
                     <p className="text-sm text-muted-foreground font-body">
@@ -397,7 +442,7 @@ const POPULAR_PLANTS = [
               {step === 6 && (
                 <div className="space-y-6">
                   <div className="space-y-2">
-                    <h2 className="text-2xl font-bold font-heading text-foreground">
+                    <h2 tabIndex={-1} className="text-2xl font-bold font-heading text-foreground outline-none">
                       How does the soil feel right now?
                     </h2>
                     <p className="text-sm text-muted-foreground font-body">
@@ -437,7 +482,7 @@ const POPULAR_PLANTS = [
               {step === 7 && (
                 <div className="space-y-6">
                   <div className="space-y-2">
-                    <h2 className="text-2xl font-bold font-heading text-foreground">
+                    <h2 tabIndex={-1} className="text-2xl font-bold font-heading text-foreground outline-none">
                       What is your gardening experience?
                     </h2>
                     <p className="text-sm text-muted-foreground font-body">
@@ -507,11 +552,11 @@ const POPULAR_PLANTS = [
                   <AlertTriangle className="w-3.5 h-3.5" /> Assessment complete
                 </div>
 
-                <h2 ref={resultHeading} tabIndex={-1} className="text-2xl sm:text-3xl font-bold font-heading text-foreground">
+                <h1 ref={resultHeading} tabIndex={-1} className="text-2xl sm:text-3xl font-bold font-heading text-foreground">
                   Assessment for {diagnosisResult.plantName}
                   <br />
                   <span className="text-primary">{diagnosisResult.title}</span>
-                </h2>
+                </h1>
 
                 <p className="text-sm text-muted-foreground font-body leading-relaxed border-t border-border pt-4">
                   {diagnosisResult.description}
@@ -659,21 +704,7 @@ const POPULAR_PLANTS = [
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => {
-                    setStep(1);
-                    setShowResults(false);
-                    setPlanSaved(false);
-                    setDiagnosisResult(null);
-                    setAnswers({
-                      plantName: "",
-                      mainProblem: "",
-                      lightLevel: "",
-                      wateringFrequency: "",
-                      potDrainage: "",
-                      soilMoisture: "",
-                      experienceLevel: ""
-                    });
-                  }}
+                  onClick={resetAssessment}
                   className="rounded-xl border-border hover:bg-accent font-semibold h-14"
                 >
                   Diagnose Another Plant

@@ -24,17 +24,17 @@ const Footer = forwardRef<HTMLElement>((_, ref) => {
   };
 
   return (
-    <footer ref={ref} className="bg-foreground text-primary-foreground/80 py-12 border-t border-border mt-auto">
+    <footer ref={ref} className="bg-[#173d2d] text-[#e2eadc] py-12 border-t border-border mt-auto">
       <div className="container mx-auto px-4">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
           <div className="md:col-span-1">
             <Link to="/" className="flex items-center gap-2 mb-3">
               <img src={logoLeaf} alt="PlantasticHaven" width={28} height={28} className="w-7 h-7" />
               <span className="font-heading text-lg font-bold text-primary-foreground">
-                Plantastic<span className="text-primary">Haven</span>
+                Plantastic<span className="text-[#d7e9ae]">Haven</span>
               </span>
             </Link>
-            <p className="text-sm text-primary-foreground/50 leading-relaxed max-w-xs">
+            <p className="text-sm text-[#d5e0d1] leading-relaxed max-w-xs">
               Free plant checklists with no account. An optional one-time Pro workspace keeps your garden and lesson progress.
             </p>
           </div>
@@ -45,11 +45,11 @@ const Footer = forwardRef<HTMLElement>((_, ref) => {
                 {items.map((item) => (
                   <li key={item.label}>
                     {item.href.startsWith("#") ? (
-                      <a href={item.href} className="text-sm text-primary-foreground/55 hover:text-primary transition-colors duration-150">
+                      <a href={item.href} className="text-sm text-[#d5e0d1] hover:text-white hover:underline transition-colors duration-150">
                         {item.label}
                       </a>
                     ) : (
-                      <Link to={item.href} className="text-sm text-primary-foreground/55 hover:text-primary transition-colors duration-150">
+                      <Link to={item.href} className="text-sm text-[#d5e0d1] hover:text-white hover:underline transition-colors duration-150">
                         {item.label}
                       </Link>
                     )}
@@ -60,7 +60,7 @@ const Footer = forwardRef<HTMLElement>((_, ref) => {
           ))}
         </div>
         <div className="border-t border-primary-foreground/10 pt-6 flex flex-col md:flex-row justify-between items-center gap-4">
-          <p className="text-xs text-primary-foreground/40">© 2026 PlantasticHaven. All rights reserved.</p>
+          <p className="text-xs text-[#d5e0d1]">© 2026 PlantasticHaven. All rights reserved.</p>
         </div>
       </div>
     </footer>

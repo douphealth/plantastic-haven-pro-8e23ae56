@@ -12,6 +12,8 @@ test.beforeEach(async({page,baseURL})=>{
 test("free assessment, saved checklist and mobile-friendly report",async({page},testInfo)=>{
   await page.goto("/");
   await expect(page.getByRole("heading",{level:1})).toContainText("Happier plants");
+  await expect(page.locator('[data-product-design="botanical-studio-v2"]')).toBeVisible();
+  await expect(page.getByRole("heading",{name:"What does your plant need?"})).toBeVisible();
   await fit(page);
   await testInfo.attach("landing",{body:await page.screenshot({fullPage:true}),contentType:"image/png"});
   if(testInfo.project.name.includes("mobile")){
