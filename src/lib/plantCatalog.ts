@@ -47,3 +47,12 @@ export function toxicityLabel(plant: Pick<CatalogPlant, "toxicity_pets" | "toxic
   }
   return `The cited source marks this plant as ${parts.join(" and ")}.`;
 }
+
+/** Search existing reference records, not generated diagnoses. */
+export function searchCatalogPlants(query: string): CatalogPlant[] {
+  const terms = normalizeName(query).split(" ").filter(Boolean);
+  return (catalogRows as CatalogPlant[]).filter(plant => {
+    const haystack = normalizeName([plant.name, plant.scientific_name || "", ...(plant.common_names || [])].join(" "));
+    return terms.every(term => haystack.includes(term));
+  });
+}

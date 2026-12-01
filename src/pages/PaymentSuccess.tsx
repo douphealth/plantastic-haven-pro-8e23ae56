@@ -12,7 +12,7 @@ import AppLayout from "@/components/shared/AppLayout";
 import { useAuth } from "@/contexts/AuthContext";
 import { verifyCheckout } from "@/lib/proAccess";
 
-type VerifyState = "checking" | "verified" | "failed";
+type VerifyState = "checking" | "verified" | "failed" | "storage-blocked";
 
 const REASON_MESSAGES: Record<string, string> = {
   unpaid: "Stripe has not confirmed the payment yet. Some payment methods take a few minutes. Try again shortly.",
@@ -48,6 +48,11 @@ const PaymentSuccess = () => {
       }
       if (cancelled) return;
 
+      if (result.code === "PRO_STORAGE_UNAVAILABLE") {
+        setState("storage-blocked");
+        setMessage(result.error || "Payment verified. Enable browser storage and restore Pro. Do not pay again.");
+        return;
+      }
       if (result.error || !result.data?.isPro) {
         setState("failed");
         setMessage(
@@ -58,15 +63,24 @@ const PaymentSuccess = () => {
         return;
       }
 
-      await refreshPro();
+      const active = await refreshPro();
       if (cancelled) return;
+      if (!active) {
+        setState("storage-blocked");
+        setMessage("Your payment was verified, but Pro could not be activated in this browser. Restore with your purchase email. Do not pay again.");
+        return;
+      }
       setState("verified");
       setMessage(
         `Payment verified. Pro is active for ${result.data.email}. To use Pro on another device, choose Restore purchase there and enter this email.`
       );
     };
 
-    void verify();
+    void verify().catch(() => {
+      if (cancelled) return;
+      setState("failed");
+      setMessage("We could not finish activating Pro. If you paid, do not pay again: restore your purchase using your checkout email.");
+    });
 
     return () => {
       cancelled = true;
@@ -87,7 +101,7 @@ const PaymentSuccess = () => {
     );
   }
 
-  if (state === "failed") {
+  if (state === "failed" || state === "storage-blocked") {
     return (
       <AppLayout>
         <div className="max-w-lg mx-auto text-center py-20 space-y-6">
@@ -95,15 +109,15 @@ const PaymentSuccess = () => {
             <AlertTriangle className="w-10 h-10 text-destructive" />
           </div>
           <h1 className="font-heading text-3xl font-bold text-foreground">
-            Payment not verified
+            {state === "storage-blocked" ? "Payment verified — activation needs attention" : "Payment not verified"}
           </h1>
           <p className="text-muted-foreground">{message}</p>
-          <div className="flex gap-3 justify-center">
+          <div className="flex flex-col sm:flex-row gap-3 justify-center">
             <Button variant="hero" className="rounded-xl" onClick={() => setAttempt((n) => n + 1)}>
               Check again
             </Button>
             <Button asChild variant="outline" className="rounded-xl">
-              <Link to="/settings">Pro settings</Link>
+              <Link to="/restore">Restore purchase</Link>
             </Button>
           </div>
         </div>

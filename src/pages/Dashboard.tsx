@@ -42,7 +42,7 @@ const Dashboard=()=>{
   const overview=gardenOverview(plants);
   const next=[...overview.due,...overview.upcoming].slice(0,6);
   return <AppLayout><div className="max-w-6xl mx-auto space-y-7">
-    <header className="rounded-[1.75rem] bg-primary text-primary-foreground p-6 sm:p-9">
+    <header className="pc-workspace-hero rounded-[1.75rem] bg-primary text-primary-foreground p-6 sm:p-9">
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-6"><div className="min-w-0">
         <p className="text-xs uppercase font-semibold tracking-[0.18em] opacity-90">Your plant workspace</p>
         <h1 className="font-heading text-3xl sm:text-4xl font-bold mt-3 break-words">{name?"Welcome, "+name:"Make room for greener days."}</h1>
@@ -50,6 +50,7 @@ const Dashboard=()=>{
       </div><Button asChild variant="gold" className="h-12 rounded-full shrink-0"><Link to="/my-garden"><Plus/> My garden</Link></Button></div>
     </header>
     {loading?<div role="status" className="ph-panel p-7 text-muted-foreground">Loading your workspace…</div>:error?<div role="alert" className="ph-panel p-6 space-y-3"><p>{error}</p><Button variant="outline" onClick={()=>setRevision(n=>n+1)}><RefreshCw/> Try again</Button></div>:<>
+      {!overview.total && <section className="ph-panel p-5 sm:p-7"><p className="ph-eyebrow">Get started</p><h2 className="font-heading mt-2 text-2xl font-bold">Build your first care routine.</h2><div className="mt-4 grid gap-3 sm:grid-cols-3">{[{label:"Add a plant",body:"Create a record for a plant you already own.",to:"/my-garden"},{label:"Find its identity",body:"Get an AI suggestion and check the species reference.",to:"/plant-identifier"},{label:"Check its symptoms",body:"Get a free seven-day plan when something looks wrong.",to:"/diagnose"}].map((item,i)=><Link key={item.to} to={item.to} className="rounded-xl border border-border p-4 hover:border-primary/50"><p className="text-xs text-primary font-semibold">STEP {i+1}</p><h3 className="mt-2 font-semibold">{item.label}</h3><p className="mt-1 text-sm text-muted-foreground">{item.body}</p><span className="mt-3 inline-flex gap-1 items-center text-sm font-semibold text-primary">Open <ArrowRight className="h-4 w-4"/></span></Link>)}</div></section>}
       <section aria-label="Garden overview" className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {[
           {icon:Leaf,label:"Saved plants",value:overview.total},{icon:Droplets,label:"Checks due",value:overview.due.length},
@@ -79,7 +80,7 @@ const Dashboard=()=>{
       </section>
       <WateringReminders plants={plants.map(p=>({id:p.id,nickname:p.nickname,next_water_date:p.next_water_date||null}))}/>
     </>}
-    <p className="text-xs text-muted-foreground">Your garden is stored on this device. Export important records before clearing browser data.</p>
+    <section className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-2xl border border-border bg-card p-5"><div><p className="font-semibold">Keep a backup of your garden.</p><p className="mt-1 text-sm text-muted-foreground">Your records are stored on this device. Export them before clearing browser data or switching devices.</p></div><Link to="/settings" className="shrink-0 inline-flex items-center gap-2 font-semibold text-primary text-sm hover:underline">Open backup settings <ArrowRight className="h-4 w-4"/></Link></section>
   </div></AppLayout>
 };
 export default Dashboard;

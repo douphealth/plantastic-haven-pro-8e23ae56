@@ -1,5 +1,5 @@
 import { describe,expect,it } from "vitest";
-import { lookupCatalogPlant,catalogSourceUrl } from "@/lib/plantCatalog";
+import { lookupCatalogPlant,catalogSourceUrl,searchCatalogPlants } from "@/lib/plantCatalog";
 import { buildCarePlan,normalizeCarePlan } from "@/lib/diagnosis";
 describe("species care references",()=>{
   it("matches the questionnaire's named plants without guessing from a genus",()=>{
@@ -16,4 +16,11 @@ describe("species care references",()=>{
     expect(normalizeCarePlan({plantName:"Pothos",rescueDays:["Inspect roots"],checklistState:[true,true]})?.checklistState).toEqual([true]);
     expect(normalizeCarePlan({plantName:"Pothos",rescueDays:[{}]})).toBeNull();
   });
+});
+
+describe("species library search",()=>{
+  it("matches case-insensitively by scientific name",()=>expect(searchCatalogPlants("MONSTERA DELICIOSA").map(p=>p.scientific_name)).toEqual(["Monstera deliciosa"]));
+  it("matches common aliases",()=>expect(searchCatalogPlants("mother-in-law").some(p=>p.name==="Snake plant")).toBe(true));
+  it("returns no invented results",()=>expect(searchCatalogPlants("not_a_species_987")).toEqual([]));
+  it("returns existing references for an empty query",()=>expect(searchCatalogPlants("").length).toBeGreaterThan(0));
 });

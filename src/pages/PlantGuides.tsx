@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import SpeciesExplorer from "@/components/shared/SpeciesExplorer";
 import { EMAIL_COURSES, EmailCourse } from "@/lib/emailTemplates";
 import { BookOpen, Book, ChevronRight, Clock, Award, Leaf, Sun, Droplets, ShieldAlert } from "lucide-react";
 
@@ -51,10 +52,11 @@ const PlantGuides = () => {
               Plant Care Masterclass Guides
             </h1>
             <p className="text-sm text-muted-foreground font-body max-w-xl">
-              Professional botany lessons made simple. Learn watering hygiene, lighting science, soil mixes, and pest control.
+              Explore source-linked species references and practical lessons on watering, light, soil and common plant problems.
             </p>
           </div>
 
+          <SpeciesExplorer />
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             {/* Guide Index Sidebar (Left side - 4 cols) */}
             <div className="lg:col-span-4 space-y-6">
@@ -83,7 +85,7 @@ const PlantGuides = () => {
                       <h3 className="font-bold text-sm text-foreground font-heading">
                         {course.title}
                       </h3>
-                      <p className="text-xxs text-muted-foreground leading-relaxed mt-1 font-body">
+                      <p className="text-xs text-muted-foreground leading-relaxed mt-1 font-body">
                         {course.description}
                       </p>
                     </div>
@@ -96,6 +98,7 @@ const PlantGuides = () => {
                           <button
                             key={idx}
                             type="button"
+                            aria-pressed={isDayActive}
                             onClick={() => selectArticleAndDay(course, idx)}
                             className={`w-full text-left px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-between transition-all ${
                               isDayActive

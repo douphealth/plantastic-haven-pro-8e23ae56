@@ -10,6 +10,7 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest run",
+    "check:payment-config": "node scripts/check-payment-config.mjs",
     "test:watch": "vitest"
   },
   "dependencies": {
