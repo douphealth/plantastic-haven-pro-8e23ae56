@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import { getSymptomEntry } from "@/lib/symptomEntry";
 import { buildCarePlan, CARE_PLAN_STORAGE_KEY, type CarePlan } from "@/lib/diagnosis";
 import { useAuth } from "@/contexts/AuthContext";
 import SpeciesGuidance from "@/components/shared/SpeciesGuidance";
@@ -17,7 +18,6 @@ import {
   Droplets,
   Container,
   User,
-  AlertTriangle,
   ArrowLeft,
   ArrowRight,
   Sparkles,
@@ -58,6 +58,9 @@ const POPULAR_PLANTS = [
  const Diagnose = () => {
   const { isPro, loading: accessLoading } = useAuth();
   const resultHeading = useRef<HTMLHeadingElement>(null);
+  const quizPanel = useRef<HTMLDivElement>(null);
+  const [searchParams] = useSearchParams();
+  const entry = getSymptomEntry(searchParams.get("symptom"));
   const { toast } = useToast();
   const [step, setStep] = useState(1);
   const [planSaved, setPlanSaved] = useState(false);
@@ -65,7 +68,7 @@ const POPULAR_PLANTS = [
 
   const [answers, setAnswers] = useState<QuizAnswers>({
     plantName: "",
-    mainProblem: "",
+    mainProblem: entry?.answer || "",
     lightLevel: "",
     wateringFrequency: "",
     potDrainage: "",
@@ -78,6 +81,15 @@ const POPULAR_PLANTS = [
   useEffect(() => {
     if (showResults) resultHeading.current?.focus();
   }, [showResults]);
+
+  useEffect(() => {
+    if (!showResults && step > 1) {
+      const heading = quizPanel.current?.querySelector("h2");
+      heading?.setAttribute("tabindex", "-1");
+      heading?.focus({preventScroll:true});
+      quizPanel.current?.scrollIntoView({block:"start"});
+    }
+  }, [step, showResults]);
 
   const updateAnswer = (key: keyof QuizAnswers, value: string) => {
     setAnswers(prev => ({ ...prev, [key]: value }));
@@ -168,10 +180,11 @@ const POPULAR_PLANTS = [
     <div className="min-h-screen flex flex-col bg-background">
       <Navbar />
 
-      <main className="flex-grow pt-24 pb-16">
-        <div className="container mx-auto px-4 max-w-2xl">
+      <main id="main-content" className="flex-grow pt-24 pb-16">
+        <div className="mx-auto w-full max-w-[740px] px-4 sm:px-6">
+          {!showResults && <header className="mb-6 sm:mb-8"><p className="ph-eyebrow"><Leaf className="h-4 w-4"/> Free plant health check</p><h1 className="ph-section-title mt-3">{entry?.heading || "Let’s find your next step."}</h1><p className="mt-3 text-sm sm:text-base leading-relaxed text-muted-foreground">{entry ? "We’ve selected your starting symptom. You can confirm or change it in question two." : "Seven simple questions to turn what you see into a practical care plan."}</p></header>}
           {!showResults && (
-            <div className="bg-card border border-border rounded-2xl p-6 md:p-8 shadow-card animate-fade-in-up">
+            <div ref={quizPanel} className="ph-quiz ph-panel p-5 sm:p-8 scroll-mt-24">
               {/* Progress and Step */}
               <div className="flex items-center justify-between mb-4">
                 <span className="text-xs font-bold text-primary uppercase tracking-wider">
@@ -181,8 +194,9 @@ const POPULAR_PLANTS = [
                   {Math.round(currentProgress)}% Complete
                 </span>
               </div>
-              <Progress aria-label="Assessment progress" value={currentProgress} className="h-2 mb-8 bg-muted" />
-              <p className="mb-6 text-sm text-muted-foreground">Free assessment · 7 questions · No email needed</p>
+              <Progress aria-label="Assessment progress" value={currentProgress} className="sr-only" />
+              <div className="ph-step-track mb-5" aria-hidden="true">{Array.from({length:7},(_,i)=><span key={i} data-filled={i<step}/>)}</div>
+              <p className="mb-6 text-xs sm:text-sm text-muted-foreground">No email needed · Your answers stay on this device.</p>
 
               {/* Question 1: Plant Name */}
               {step === 1 && (
@@ -215,9 +229,9 @@ const POPULAR_PLANTS = [
                           type="button"
                           aria-pressed={answers.plantName === plant}
                          onClick={() => updateAnswer("plantName", plant)}
-                          className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all duration-150 ${
+                          className={`px-3 py-2.5 rounded-xl text-sm font-semibold border transition-all duration-150 ${
                             answers.plantName === plant
-                              ? "bg-primary border-primary text-white"
+                              ? "bg-primary border-primary text-primary-foreground"
                               : "bg-background border-border text-foreground hover:border-primary/50"
                           }`}
                         >
@@ -487,7 +501,7 @@ const POPULAR_PLANTS = [
                 <Button
                   type="button"
                   onClick={handleNext}
-                  className="rounded-xl bg-primary hover:bg-primary/95 text-white font-bold px-6 py-5 flex items-center gap-2"
+                  className="rounded-xl bg-primary hover:bg-primary/95 text-primary-foreground font-bold px-6 py-5 flex items-center gap-2"
                 >
                   {step === 7 ? "Get Diagnosis" : "Next"} <ArrowRight className="w-4 h-4" />
                 </Button>
@@ -497,11 +511,11 @@ const POPULAR_PLANTS = [
 
           {/* Diagnosis Results Display */}
           {showResults && diagnosisResult && (
-            <div className="space-y-8 animate-fade-in-up">
+            <div className="ph-result space-y-5 sm:space-y-7">
               {/* Header Badge */}
-              <div className="bg-card border border-border rounded-2xl p-6 md:p-8 shadow-card space-y-4">
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-500/10 border border-red-500/20 text-red-600 text-xs font-bold uppercase tracking-wider">
-                  <AlertTriangle className="w-3.5 h-3.5" /> Assessment complete
+              <div className="ph-panel ph-result-hero p-5 sm:p-8 space-y-4">
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accent border border-primary/15 text-accent-foreground text-xs font-bold uppercase tracking-wider">
+                  <CheckCircle2 className="w-3.5 h-3.5" /> Assessment complete
                 </div>
 
                 <h2 ref={resultHeading} tabIndex={-1} className="text-2xl sm:text-3xl font-bold font-heading text-foreground">
@@ -514,20 +528,22 @@ const POPULAR_PLANTS = [
                   {diagnosisResult.description}
                 </p>
                 <p className="text-sm text-muted-foreground">Based on your questionnaire answers, not a laboratory test or photo analysis. Confirm the signs before treating.</p>
+                <details className="rounded-xl border border-border bg-card p-4"><summary className="cursor-pointer text-sm font-semibold">Review the answers used in this assessment</summary><dl className="mt-3 grid gap-3 sm:grid-cols-2">{[["Symptom",diagnosisResult.answers.mainProblem],["Light",diagnosisResult.answers.lightLevel],["Watering routine",diagnosisResult.answers.wateringFrequency],["Drainage",diagnosisResult.answers.potDrainage],["Root-zone moisture",diagnosisResult.answers.soilMoisture]].map(([label,value])=><div key={label} className="min-w-0"><dt className="text-xs text-muted-foreground">{label}</dt><dd className="text-sm font-semibold mt-0.5">{value||"Not recorded"}</dd></div>)}</dl></details>
               </div>
 
               {/* What to do today */}
-              <div className="bg-amber-500/5 border border-amber-500/20 rounded-2xl p-6 md:p-8 space-y-3">
+              <div className="ph-panel border-primary/20 bg-accent p-5 sm:p-7 space-y-3">
                 <h3 className="text-lg font-bold font-heading text-foreground flex items-center gap-2">
-                  <Sparkles className="w-5 h-5 text-amber-600" /> WHAT TO DO TODAY:
+                  <Sparkles className="w-5 h-5 text-amber-600" /> Your next step today
                 </h3>
                 <p className="text-sm text-foreground font-body leading-relaxed font-medium">
                   {diagnosisResult.whatToDoToday}
                 </p>
+                {planSaved&&<Button asChild className="mt-2 min-h-12 rounded-full"><Link to="/care-plan">Open my seven-day plan <ArrowRight/></Link></Button>}
               </div>
 
               {/* 7-Day Rescue Plan Preview */}
-              <div className="bg-card border border-border rounded-2xl p-6 md:p-8 shadow-card space-y-4">
+              <div className="ph-panel p-5 sm:p-8 space-y-4">
                 <h3 className="text-lg font-bold font-heading text-foreground flex items-center gap-2">
                   <Calendar className="w-5 h-5 text-primary" /> 7-Day Rescue Sequence
                 </h3>
@@ -611,7 +627,7 @@ const POPULAR_PLANTS = [
                 </div>
               )}
 
-              <section aria-labelledby="continue-care-title" className="rounded-2xl border border-primary/25 bg-primary/5 p-5 sm:p-8 space-y-4">
+              <section aria-labelledby="continue-care-title" className="rounded-[1.5rem] border border-primary/25 bg-accent/70 p-5 sm:p-8 space-y-4">
                 <div className="flex items-center gap-2 text-primary text-sm font-semibold">
                   <Sparkles className="h-5 w-5" aria-hidden="true" /> Continue caring for your plant
                 </div>
@@ -646,7 +662,7 @@ const POPULAR_PLANTS = [
                 {planSaved && <Button
                   asChild
                   size="lg"
-                  className="flex-1 rounded-xl bg-primary text-white font-bold h-14 hover:scale-[1.02] transition-transform shadow-md"
+                  className="flex-1 rounded-xl bg-primary text-primary-foreground font-bold min-h-14 whitespace-normal shadow-card"
                 >
                   <Link to="/free-pdf" className="flex items-center justify-center gap-2">
                     <FileText className="w-5 h-5" /> Generate Free PDF Care Guide
@@ -671,7 +687,7 @@ const POPULAR_PLANTS = [
                       experienceLevel: ""
                     });
                   }}
-                  className="rounded-xl border-border hover:bg-accent font-semibold h-14"
+                  className="rounded-xl border-border hover:bg-accent font-semibold min-h-14 whitespace-normal"
                 >
                   Diagnose Another Plant
                 </Button>

@@ -42,10 +42,10 @@ const Dashboard=()=>{
   const overview=gardenOverview(plants);
   const next=[...overview.due,...overview.upcoming].slice(0,6);
   return <AppLayout><div className="max-w-6xl mx-auto space-y-7">
-    <header className="rounded-[1.75rem] bg-primary text-primary-foreground p-6 sm:p-9">
+    <header className="ph-pro-offer p-6 sm:p-9">
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-6"><div className="min-w-0">
         <p className="text-xs uppercase font-semibold tracking-[0.18em] opacity-90">Your plant workspace</p>
-        <h1 className="font-heading text-3xl sm:text-4xl font-bold mt-3 break-words">{name?"Welcome, "+name:"Make room for greener days."}</h1>
+        <h1 className="font-heading text-3xl sm:text-5xl font-semibold mt-3 break-words">{name?"Welcome, "+name:"Make room for greener days."}</h1>
         <p className="mt-3 max-w-xl text-sm sm:text-base opacity-90">{loading?"Loading your saved garden…":error?"Your garden could not be loaded.":overview.total===0?"Add your first plant to start tracking care, notes and reminders.":overview.due.length>0?overview.due.length+" plant"+(overview.due.length===1?" is":"s are")+" due for a moisture check.":"No moisture checks are scheduled for today."}</p>
       </div><Button asChild variant="gold" className="h-12 rounded-full shrink-0"><Link to="/my-garden"><Plus/> My garden</Link></Button></div>
     </header>
@@ -54,7 +54,7 @@ const Dashboard=()=>{
         {[
           {icon:Leaf,label:"Saved plants",value:overview.total},{icon:Droplets,label:"Checks due",value:overview.due.length},
           {icon:CalendarDays,label:"Upcoming",value:overview.upcoming.length},{icon:Heart,label:"User-rated plants",value:overview.rated+"/"+overview.total}
-        ].map(({icon:Icon,label,value})=><div key={label} className="ph-panel p-4 sm:p-5"><span className="ph-icon"><Icon className="h-5 w-5" aria-hidden="true"/></span><p className="text-2xl sm:text-3xl font-bold mt-4">{value}</p><p className="text-sm text-muted-foreground mt-1">{label}</p></div>)}
+        ].map(({icon:Icon,label,value})=><div key={label} className="ph-panel p-4 sm:p-6"><span className="ph-icon"><Icon className="h-5 w-5" aria-hidden="true"/></span><p className="font-heading text-3xl sm:text-4xl font-semibold mt-4 tabular-nums">{value}</p><p className="text-sm text-muted-foreground mt-1">{label}</p></div>)}
       </section>
       <div className="grid gap-5 xl:grid-cols-[1.35fr_0.65fr]">
         <section className="ph-panel p-5 sm:p-7">

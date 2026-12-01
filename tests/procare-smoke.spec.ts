@@ -83,3 +83,20 @@ test("isolated Pro workspace and identifier result/error states",async({page},te
   await expect(page.getByRole("alert")).toContainText("Daily identification limit reached");
   expect(calls).toBe(2);
 });
+
+test("symptom landing routes select a real answer and allow it to be changed",async({page},testInfo)=>{
+  await page.goto("/");
+  await page.getByRole("link",{name:/^Yellow leaves Explore moisture/}).click();
+  await expect(page).toHaveURL(/\/diagnose\?symptom=yellow$/);
+  await expect(page.getByRole("heading",{level:1})).toContainText("Why are the leaves turning yellow?");
+  await page.getByRole("button",{name:"Monstera deliciosa",exact:true}).click();
+  await page.getByRole("button",{name:"Next",exact:true}).click();
+  await expect(page.getByRole("button",{name:"Leaves turning yellow",exact:true})).toHaveAttribute("aria-pressed","true");
+  await page.getByRole("button",{name:"Leaves drooping or wilting down",exact:true}).click();
+  await expect(page.getByRole("button",{name:"Leaves drooping or wilting down",exact:true})).toHaveAttribute("aria-pressed","true");
+  await expect(page.getByRole("button",{name:"Leaves turning yellow",exact:true})).toHaveAttribute("aria-pressed","false");
+  await fit(page);
+  await testInfo.attach("symptom-flow",{body:await page.screenshot({fullPage:true}),contentType:"image/png"});
+  await page.goto("/diagnose?symptom=__proto__");
+  await expect(page.getByRole("heading",{level:1})).toContainText("find your next step");
+});

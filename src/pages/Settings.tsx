@@ -240,9 +240,9 @@ const Settings = () => {
   return (
     <AppLayout>
       <div className="max-w-2xl mx-auto space-y-6">
-        <h1 className="font-heading text-3xl font-bold text-foreground">Settings</h1>
+        <header className="ph-workspace-header"><p className="ph-eyebrow">Your account &amp; access</p><h1 className="font-heading text-3xl sm:text-4xl font-semibold text-foreground mt-3">Settings</h1><p className="text-sm text-muted-foreground mt-2">Manage Pro access, backups and care reminders.</p></header>
 
-        <div className="bg-card rounded-2xl p-6 shadow-card border border-border space-y-4">
+        <div className="ph-panel p-5 sm:p-6 space-y-4">
           <h2 className="font-heading text-xl font-semibold text-card-foreground flex items-center gap-2">
             <Crown className="w-5 h-5 text-secondary" /> Pro access
           </h2>
@@ -366,7 +366,7 @@ const Settings = () => {
           )}
         </div>
 
-        <div className="bg-card rounded-2xl p-6 shadow-card border border-border space-y-3">
+        <div className="ph-panel p-5 sm:p-6 space-y-3">
           <h2 className="font-heading text-xl font-semibold text-card-foreground">Your saved data</h2>
           <p className="text-sm text-muted-foreground">
             Your garden, photos, journal, and lesson progress are stored only in this browser. Download a

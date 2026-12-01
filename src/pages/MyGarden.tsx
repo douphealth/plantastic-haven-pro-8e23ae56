@@ -118,7 +118,7 @@ const MyGarden = () => {
       <div className="max-w-5xl mx-auto space-y-6">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="font-heading text-3xl font-bold text-foreground">My Garden</h1>
+            <h1 className="font-heading text-3xl sm:text-4xl font-semibold text-foreground">My Garden</h1>
             <p className="text-muted-foreground text-sm">{plants.length} plant{plants.length !== 1 ? "s" : ""} on your shelf</p>
           </div>
           <Button variant="hero" onClick={() => setShowAdd(true)} className="rounded-xl">
@@ -129,7 +129,7 @@ const MyGarden = () => {
         {loadError&&<p role="alert" className="text-sm text-destructive">{loadError}</p>}
         {!loading&&plants.length>0&&<div className="ph-panel p-4 flex flex-col sm:flex-row gap-3"><label className="flex-1 text-sm font-semibold">Search garden<Input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Name, room, species…" className="mt-1"/></label><label className="text-sm font-semibold">Show<select value={filter} onChange={e=>setFilter(e.target.value)} className="mt-1 block h-10 w-full rounded-md border border-input bg-background px-3"><option value="all">All plants</option><option value="due">Checks due now</option><option value="unrated">Not rated</option></select></label></div>}
         {showAdd && (
-          <form onSubmit={addPlant} className="bg-card rounded-2xl p-6 shadow-elevated border border-border space-y-4 animate-fade-in-up">
+          <form onSubmit={addPlant} className="ph-panel p-5 sm:p-6 space-y-4">
             <div className="flex justify-between items-center">
               <h2 className="font-heading text-xl font-semibold">Add New Plant</h2>
               <button type="button" aria-label="Close add plant form" onClick={() => setShowAdd(false)}><X className="w-5 h-5 text-muted-foreground" /></button>
@@ -229,7 +229,7 @@ const MyGarden = () => {
             {visiblePlants.map((plant) => {
               const needsWater = plant.next_water_date && new Date(plant.next_water_date) <= new Date();
               return (
-                <div key={plant.id} className="bg-card rounded-2xl p-5 shadow-card border border-border hover:shadow-elevated transition-all group">
+                <div key={plant.id} className="ph-panel ph-tool-card p-5 group">
                   {typeof plant.photo_url==="string"&&/^data:image\/(jpeg|png|webp);base64,/.test(plant.photo_url)&&<img src={plant.photo_url} alt={"Photo of "+plant.nickname} className="w-full h-36 object-cover rounded-xl mb-3" loading="lazy"/>}
                   <div className="flex justify-between items-start mb-3">
                     <Link to={`/plant/${plant.id}`} className="flex-1 min-w-0">

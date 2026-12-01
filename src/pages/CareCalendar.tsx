@@ -72,7 +72,7 @@ const CareCalendar = () => {
     <AppLayout>
       <div className="max-w-3xl mx-auto space-y-6">
         <div>
-          <h1 className="font-heading text-3xl font-bold text-foreground">Care Calendar</h1>
+          <h1 className="font-heading text-3xl sm:text-4xl font-semibold text-foreground">Care Calendar</h1>
           <p className="text-muted-foreground text-sm">Dates remind you to check moisture. Record watering only after you actually water.</p>
         </div>
 
@@ -114,7 +114,7 @@ const CareCalendar = () => {
             </Button>
           </div>
         ) : (
-          <div className="space-y-6 bg-card rounded-2xl p-6 shadow-card border border-border">
+          <div className="space-y-6 ph-panel p-5 sm:p-6">
             <Section title="Overdue" icon={AlertTriangle} items={overdue} urgent />
             <Section title="Today" icon={CalendarDays} items={todayPlants} />
             <Section title="Upcoming" icon={Clock} items={upcoming} />

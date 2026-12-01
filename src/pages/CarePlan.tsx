@@ -128,17 +128,17 @@ const CarePlan = () => {
     <div className="min-h-screen flex flex-col bg-background">
       <Navbar />
 
-      <main className="flex-grow pt-24 pb-16">
+      <main id="main-content" className="flex-grow pt-24 pb-16">
         <div className="container mx-auto px-4 max-w-4xl">
           {carePlan ? (
             <div className="space-y-8 animate-fade-in-up">
               {/* Header Title Dashboard */}
-              <div className="bg-card border border-border rounded-2xl p-6 md:p-8 shadow-card flex flex-col md:flex-row md:items-center justify-between gap-6">
+              <div className="ph-panel ph-result-hero p-5 sm:p-8 flex flex-col lg:flex-row lg:items-start justify-between gap-6">
                 <div className="space-y-2">
                   <div className="flex items-center gap-2 text-primary font-bold text-xs uppercase tracking-wider">
                     <Leaf className="w-3.5 h-3.5" /> Active Care Plan
                   </div>
-                  <h1 className="text-3xl font-extrabold font-heading text-foreground">
+                  <h1 className="text-3xl sm:text-4xl font-heading font-semibold text-foreground break-words">
                     {carePlan.plantName} Rescue Plan
                   </h1>
                   <p className="text-sm text-muted-foreground font-body">
@@ -146,7 +146,7 @@ const CarePlan = () => {
                   </p>
                 </div>
 
-                <div className="flex flex-col sm:flex-row gap-3 shrink-0">
+                <div className="flex flex-col sm:flex-row lg:flex-col gap-3 shrink-0">
                   {isPro&&<label className="text-xs text-muted-foreground">Moisture check every<select value={checkInterval} onChange={e=>setCheckInterval(Number(e.target.value))} className="block mt-1 rounded-md bg-background border border-input p-2 text-foreground">{WATER_INTERVALS.map(d=><option key={d} value={d}>{d} days</option>)}</select></label>}
                   <Button
                     type="button"
@@ -173,7 +173,7 @@ const CarePlan = () => {
               {/* Progress Summary and 7-day checklist */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                 {/* 7-Day Checklist card (Left) */}
-                <div className="md:col-span-2 bg-card border border-border rounded-2xl p-6 md:p-8 shadow-card space-y-6">
+                <div className="md:col-span-2 ph-panel p-5 sm:p-8 space-y-6">
                   <div className="flex items-center justify-between">
                     <h3 className="text-xl font-bold font-heading text-foreground flex items-center gap-2">
                       <Calendar className="w-5 h-5 text-primary" /> 7-Day Rescue Timeline
@@ -237,7 +237,7 @@ const CarePlan = () => {
                 {/* Diagnosis Summary (Right) */}
                 <div className="space-y-6">
                   {/* Diagnosis Result */}
-                  <div className="bg-card border border-border rounded-2xl p-6 shadow-sm space-y-4">
+                  <div className="ph-panel p-5 sm:p-6 space-y-4">
                     <div className="flex items-center gap-2 text-red-600 font-bold text-xs uppercase tracking-wider">
                       <AlertTriangle className="w-4 h-4" /> Likely cause
                     </div>

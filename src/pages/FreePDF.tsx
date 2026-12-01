@@ -23,9 +23,9 @@ const FreePDF=()=>{
   const palette=palettes[paletteIndex];
   const species=lookupCatalogPlant(plan.plantName);
   const print=useReactToPrint({contentRef:ref,documentTitle:()=>reportTitle(plan.plantName,sample?"sample-care-guide":"rescue-plan"),pageStyle:PRINT_STYLE,onPrintError:()=>toast({title:"Print preview unavailable",description:"Try printing from a desktop browser or choose Save as PDF in the print dialog.",variant:"destructive"})});
-  return <div className="min-h-screen flex flex-col bg-background"><Navbar/><main className="flex-1 pt-24 pb-16">
+  return <div className="min-h-screen flex flex-col bg-background"><Navbar/><main id="main-content" className="flex-1 pt-24 pb-16">
     <div className="mx-auto max-w-7xl px-4 sm:px-7">
-      <header className="mb-8 max-w-3xl"><p className="ph-eyebrow"><FileText className="h-4 w-4"/> Printable report</p><h1 className="font-heading text-3xl sm:text-4xl font-bold mt-3">Take your care plan offline.</h1><p className="text-muted-foreground mt-3">Customize a plant rescue guide, print it, or use your browser's Save as PDF option. No email or account needed.</p></header>
+      <header className="mb-8 ph-workspace-header"><p className="ph-eyebrow"><FileText className="h-4 w-4"/> Printable report</p><h1 className="font-heading text-3xl sm:text-5xl font-semibold mt-3">Take your care plan offline.</h1><p className="text-muted-foreground mt-3">Customize a plant rescue guide, print it, or use your browser's Save as PDF option. No email or account needed.</p></header>
       {sample&&<div role="status" className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 border border-primary/20 rounded-xl bg-accent"><p className="text-sm text-accent-foreground"><strong>Sample guide.</strong> Complete the free assessment for a report tailored to your own answers.</p><Button asChild size="sm"><Link to="/diagnose">Start plant check <ArrowRight/></Link></Button></div>}
       <div className="grid gap-6 lg:grid-cols-[minmax(230px,0.65fr)_minmax(0,1.35fr)] items-start">
         <aside className="ph-panel p-5 space-y-5">
@@ -39,7 +39,7 @@ const FreePDF=()=>{
           <p className="text-xs text-muted-foreground leading-relaxed">The PDF is produced by your browser, not uploaded. Select Save as PDF in the print dialog if available.</p>
           <Link to={sample?"/diagnose":"/care-plan"} className="block text-sm font-semibold text-primary hover:underline">{sample?"Create my own plan":"Return to my checklist"}</Link>
         </aside>
-        <section aria-label="Report preview" className="min-w-0 bg-muted/60 border border-border rounded-2xl p-3 sm:p-6">
+        <section aria-label="Report preview" className="ph-report-preview min-w-0 border border-border rounded-2xl p-3 sm:p-6">
           <div className="flex flex-wrap justify-between gap-2 mb-4 text-xs text-muted-foreground"><span className="font-semibold uppercase tracking-wide">Live preview</span><span>Print-friendly layout · flows across pages</span></div>
           <article ref={ref} className="ph-print bg-white rounded-xl shadow-sm p-5 sm:p-8 lg:p-10" style={{fontFamily:"Arial, Helvetica, sans-serif",fontSize:13,lineHeight:1.55,color:"#23332b",overflowWrap:"anywhere"}}>
             <header style={{borderBottom:"3px solid "+palette.color,paddingBottom:16,marginBottom:20}}>
