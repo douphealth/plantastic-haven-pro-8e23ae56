@@ -9,7 +9,7 @@ import Footer from "@/components/Footer";
 import { useAuth } from "@/contexts/AuthContext";
 import { confirmRestore, emailProblem, requestRestore } from "@/lib/proAccess";
 
-type State = "form" | "sent" | "confirming" | "done" | "failed";
+type State = "form" | "sent" | "confirming" | "done" | "failed" | "storage-blocked";
 
 // /restore?token=… comes from the emailed link. /restore (and old /login links)
 // shows the form that sends that link.
@@ -29,8 +29,19 @@ const Restore = () => {
     let cancelled = false;
     void confirmRestore(token).then(async (result) => {
       if (cancelled) return;
+      if (result.code === "PRO_STORAGE_UNAVAILABLE") {
+        setMessage(result.error || "Your purchase is verified. Enable storage or use another browser and restore again.");
+        setState("storage-blocked");
+        return;
+      }
       if (result.data?.isPro) {
-        await refreshPro();
+        const active = await refreshPro();
+        if (cancelled) return;
+        if (!active) {
+          setMessage("Your purchase is verified, but access could not be activated in this browser. Restore again without paying.");
+          setState("storage-blocked");
+          return;
+        }
         setMessage(`Pro is active in this browser for ${result.data.email}.`);
         setState("done");
         window.history.replaceState(null, "", "/restore");
@@ -43,6 +54,10 @@ const Restore = () => {
         );
         setState("failed");
       }
+    }).catch(() => {
+      if (cancelled) return;
+      setMessage("Access could not be restored. Request a new link using your purchase email. Do not pay again.");
+      setState("failed");
     });
     return () => {
       cancelled = true;
@@ -94,12 +109,12 @@ const Restore = () => {
               </>
             )}
 
-            {state === "failed" && (
+            {(state === "failed" || state === "storage-blocked") && (
               <>
                 <AlertTriangle className="w-12 h-12 text-destructive mx-auto" />
-                <h1 className="font-heading text-2xl font-bold text-foreground">Link not accepted</h1>
+                <h1 className="font-heading text-2xl font-bold text-foreground">{state === "storage-blocked" ? "Purchase verified — activation needs attention" : "Link not accepted"}</h1>
                 <p className="text-muted-foreground text-sm">{message}</p>
-                <Button variant="outline" className="rounded-xl" onClick={() => setState("form")}>
+                <Button variant="outline" className="rounded-xl" onClick={() => { setMessage(""); navigate("/restore", { replace: true }); setState("form"); }}>
                   Send a new link
                 </Button>
               </>
