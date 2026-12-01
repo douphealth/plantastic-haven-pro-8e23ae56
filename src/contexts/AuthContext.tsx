@@ -32,13 +32,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => {
     // Clean up flags left by older builds that faked Pro on the client.
-    for (const key of ["guest_mode", "mock_session", "procare_pro"]) localStorage.removeItem(key);
+    try { for (const key of ["guest_mode", "mock_session", "procare_pro"]) localStorage.removeItem(key); } catch { /* Storage may be disabled. */ }
     let active = true;
     void revalidateLicense().then((next) => {
       if (!active) return;
       setLicense(next);
       setLoading(false);
-    });
+    }).catch(() => { if (active) setLoading(false); });
     const onStorage = (event: StorageEvent) => {
       if (event.key === null || event.key.startsWith("ph_pro_license")) setLicense(readLicense());
     };

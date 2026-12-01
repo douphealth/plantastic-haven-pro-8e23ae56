@@ -19,8 +19,8 @@ type PlantWrite = {
   location: string;
   room: string | null;
   notes: string | null;
-  health_score: number;
-  last_watered: string;
+  health_score: number | null;
+  last_watered: string | null;
   next_water_date: string;
   water_interval_days?: number;
   plant_id?: string | null;
@@ -42,8 +42,9 @@ export async function insertGardenPlant(input: {
     location: input.location,
     room: input.room || null,
     notes: input.notes || null,
-    health_score: 100,
-    last_watered: new Date().toISOString(),
+    // Adding a record is not a health assessment or a watering event.
+    health_score: null,
+    last_watered: null,
     next_water_date: nextWaterIso(interval),
     water_interval_days: interval,
     plant_id: input.plantId || null,

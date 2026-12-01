@@ -10,6 +10,7 @@ import AppLayout from "@/components/shared/AppLayout";
 import PDFExporter from "@/components/shared/PDFExporter";
 import { Link } from "react-router-dom";
 import { WATER_INTERVALS, insertGardenPlant, recordWatering } from "@/lib/plantCare";
+import { healthLabel, recordedHealth } from "@/lib/gardenOverview";
 import { toxicityLabel, type CatalogPlant } from "@/lib/plantCatalog";
 
 const MyGarden = () => {
@@ -224,6 +225,7 @@ const MyGarden = () => {
                     <button
                       onClick={() => deletePlant(plant.id)}
                       disabled={deleting === plant.id}
+                      aria-label={"Delete " + plant.nickname}
                       className="text-muted-foreground hover:text-destructive transition-colors disabled:opacity-50"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -232,15 +234,15 @@ const MyGarden = () => {
 
                   <div className="mb-3">
                     <div className="flex justify-between text-xs mb-1">
-                      <span className="text-muted-foreground">Health</span>
-                      <span className={`font-bold ${plant.health_score >= 80 ? "text-primary" : plant.health_score >= 50 ? "text-secondary" : "text-bloom"}`}>{plant.health_score}%</span>
+                      <span className="text-muted-foreground">Your observation</span>
+                      <span className={`font-bold ${plant.health_score >= 80 ? "text-primary" : plant.health_score >= 50 ? "text-secondary" : "text-bloom"}`}>{healthLabel(plant.health_score)}</span>
                     </div>
-                    <div className="h-1.5 rounded-full bg-muted overflow-hidden">
+                    {recordedHealth(plant.health_score)!==null && <div className="h-1.5 rounded-full bg-muted overflow-hidden">
                       <div
                         className={`h-full rounded-full transition-all ${plant.health_score >= 80 ? "bg-primary" : plant.health_score >= 50 ? "bg-secondary" : "bg-bloom"}`}
                         style={{ width: `${plant.health_score}%` }}
                       />
-                    </div>
+                    </div>}
                   </div>
 
                   <div className="flex items-center justify-between">
@@ -248,7 +250,7 @@ const MyGarden = () => {
                       {plant.last_watered ? `Watered ${new Date(plant.last_watered).toLocaleDateString()}` : "Never watered"}
                     </div>
                     <Button size="sm" variant={needsWater ? "hero" : "outline"} onClick={() => waterPlant(plant.id, plant.water_interval_days)} className="rounded-lg text-xs h-8">
-                      <Droplets className="w-3 h-3 mr-1" /> {needsWater ? "Water Now!" : "Water"}
+                      <Droplets className="w-3 h-3 mr-1" /> Record watering
                     </Button>
                   </div>
 
@@ -258,7 +260,7 @@ const MyGarden = () => {
                     </Link>
                     <PDFExporter 
                       plant={plant} 
-                      triggerText="Print Care Guide & Label Tag" 
+                      triggerText="Print care guide" 
                       variant="ghost" 
                       size="icon"
                     />

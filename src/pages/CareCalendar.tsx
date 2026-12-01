@@ -7,6 +7,7 @@ import { useToast } from "@/hooks/use-toast";
 import AppLayout from "@/components/shared/AppLayout";
 import { Link } from "react-router-dom";
 import { recordWatering } from "@/lib/plantCare";
+import { healthLabel } from "@/lib/gardenOverview";
 import WateringReminders from "@/components/shared/WateringReminders";
 
 const CareCalendar = () => {
@@ -77,9 +78,9 @@ const CareCalendar = () => {
                   </div>
                 </Link>
                 <div className="flex items-center gap-2">
-                  <div className="text-xs text-muted-foreground hidden sm:block">Health: {plant.health_score}%</div>
+                  <div className="text-xs text-muted-foreground hidden sm:block">Observation: {healthLabel(plant.health_score)}</div>
                   <Button size="sm" variant={urgent ? "hero" : "outline"} onClick={() => waterPlant(plant.id, plant.water_interval_days)} className="rounded-lg h-8 text-xs">
-                    <Droplets className="w-3 h-3 mr-1" /> Water
+                    <Droplets className="w-3 h-3 mr-1" /> Record watering
                   </Button>
                 </div>
               </div>
@@ -95,7 +96,7 @@ const CareCalendar = () => {
       <div className="max-w-3xl mx-auto space-y-6">
         <div>
           <h1 className="font-heading text-3xl font-bold text-foreground">Care Calendar</h1>
-          <p className="text-muted-foreground text-sm">Dates come from the interval saved on each plant</p>
+          <p className="text-muted-foreground text-sm">Dates remind you to check moisture. Record watering only after you actually water.</p>
         </div>
 
         {!loading && <WateringReminders plants={plants} />}

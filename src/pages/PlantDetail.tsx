@@ -9,6 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import AppLayout from "@/components/shared/AppLayout";
 import PDFExporter from "@/components/shared/PDFExporter";
 import { recordWatering } from "@/lib/plantCare";
+import { healthLabel, recordedHealth } from "@/lib/gardenOverview";
 
 const PlantDetail = () => {
   const { id } = useParams();
@@ -85,7 +86,7 @@ const PlantDetail = () => {
         </Link>
 
         <div className="bg-card rounded-2xl p-6 shadow-elevated border border-border">
-          <div className="flex items-start justify-between mb-4">
+          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-4">
             <div>
               <h1 className="font-heading text-3xl font-bold text-card-foreground flex items-center gap-2">
                 {plant.nickname} <Heart className="w-6 h-6 text-bloom" />
@@ -100,7 +101,7 @@ const PlantDetail = () => {
                 variant="outline" 
               />
               <Button variant="hero" onClick={waterPlant} className="rounded-xl">
-                <Droplets className="w-4 h-4 mr-2" /> Water Now
+                <Droplets className="w-4 h-4 mr-2" /> Record watering
               </Button>
             </div>
           </div>
@@ -108,7 +109,7 @@ const PlantDetail = () => {
           <div className="mb-4">
             <div className="flex justify-between text-sm mb-1">
               <span className="text-muted-foreground">Your health rating</span>
-              <span className="font-bold text-primary">{plant.health_score}%</span>
+              <span className="font-bold text-primary">{healthLabel(plant.health_score)}</span>
             </div>
             <div className="flex flex-wrap gap-2 mb-3">
               {[
@@ -128,20 +129,20 @@ const PlantDetail = () => {
                 </Button>
               ))}
             </div>
-            <div className="h-2 rounded-full bg-muted overflow-hidden">
+            {recordedHealth(plant.health_score)!==null && <div className="h-2 rounded-full bg-muted overflow-hidden">
               <div className="h-full rounded-full bg-primary transition-all duration-500" style={{ width: `${plant.health_score}%` }} />
-            </div>
+            </div>}
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div className="p-3 rounded-xl bg-muted/50 text-center">
               <Droplets className="w-5 h-5 mx-auto mb-1 text-sky" />
               <div className="text-xs text-muted-foreground">Last Watered</div>
-              <div className="text-sm font-semibold text-card-foreground">{plant.last_watered ? new Date(plant.last_watered).toLocaleDateString() : "Never"}</div>
+              <div className="text-sm font-semibold text-card-foreground">{plant.last_watered ? new Date(plant.last_watered).toLocaleDateString() : "Not recorded"}</div>
             </div>
             <div className="p-3 rounded-xl bg-muted/50 text-center">
               <Sun className="w-5 h-5 mx-auto mb-1 text-secondary" />
-              <div className="text-xs text-muted-foreground">Next water · every {plant.water_interval_days || 7} days</div>
+              <div className="text-xs text-muted-foreground">Moisture check · every {plant.water_interval_days || 7} days</div>
               <div className="text-sm font-semibold text-card-foreground">{plant.next_water_date ? new Date(plant.next_water_date).toLocaleDateString() : "Not set"}</div>
             </div>
           </div>

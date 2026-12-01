@@ -13,13 +13,18 @@ const TABLE_PREFIX = "ph_db_";
 const PERSISTED_TABLES = ["user_plants", "plant_journal_entries", "lesson_progress", "profile"] as const;
 const CATALOG = catalogRows as Row[];
 
+let temporaryUserId: string | undefined;
 export function localUserId(): string {
-  let id = localStorage.getItem(LOCAL_USER_ID_KEY);
-  if (!id) {
-    id = crypto.randomUUID();
-    localStorage.setItem(LOCAL_USER_ID_KEY, id);
+  try {
+    let id = localStorage.getItem(LOCAL_USER_ID_KEY);
+    if (!id) {
+      id = crypto.randomUUID();
+      localStorage.setItem(LOCAL_USER_ID_KEY, id);
+    }
+    return id;
+  } catch {
+    return temporaryUserId ||= crypto.randomUUID();
   }
-  return id;
 }
 
 function readTable(table: string): Row[] {
