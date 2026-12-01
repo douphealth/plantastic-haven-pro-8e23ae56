@@ -1,9 +1,10 @@
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { readStoredCarePlan, type CarePlan as StoredCarePlan } from "@/lib/diagnosis";
-import { insertGardenPlant } from "@/lib/plantCare";
+import { readStoredCarePlan } from "@/lib/diagnosis";
+import { insertGardenPlant, WATER_INTERVALS } from "@/lib/plantCare";
+import { lookupCatalogPlant } from "@/lib/plantCatalog";
+import SpeciesGuidance from "@/components/shared/SpeciesGuidance";
 import { useAuth } from "@/contexts/AuthContext";
-import { db } from "@/lib/localDb";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
@@ -43,10 +44,11 @@ interface SavedCarePlan {
 
 const CarePlan = () => {
   const { toast } = useToast();
-  const { user } = useAuth();
+  const { user, isPro } = useAuth();
   const navigate = useNavigate();
   const [carePlan, setCarePlan] = useState<SavedCarePlan | null>(null);
   const [savingGarden, setSavingGarden] = useState(false);
+  const [checkInterval,setCheckInterval]=useState(7);
 
   useEffect(() => {
     loadPlan();
@@ -60,25 +62,19 @@ const CarePlan = () => {
   const saveToGarden = async () => {
     if (!carePlan) return;
     setSavingGarden(true);
-    const { data: profile } = await db
-      .from("profiles")
-      .select("subscription_tier")
-      .eq("user_id", user.id)
-      .maybeSingle();
-
-    if (profile?.subscription_tier !== "pro") {
+    if (!isPro) {
       setSavingGarden(false);
       navigate("/settings?upgrade=required");
       return;
     }
 
-    const interval =
-      (carePlan as StoredCarePlan).suggestedWaterIntervalDays || 7;
+    const interval=checkInterval;
     const { error } = await insertGardenPlant({
       userId: user.id,
       nickname: carePlan.plantName,
       location: "Indoor",
-      notes: carePlan.whatToDoToday,
+      notes: [carePlan.title, carePlan.whatToDoToday, ...carePlan.rescueDays].join("\n\n"),
+      plantId: lookupCatalogPlant(carePlan.plantName)?.id || null,
       waterIntervalDays: interval,
     });
     setSavingGarden(false);
@@ -94,7 +90,7 @@ const CarePlan = () => {
 
     toast({
       title: "Saved to your garden",
-      description: `Next watering is set for about ${interval} days from now.`,
+      description: `A moisture check reminder is set for ${interval} days from now.`,
     });
     navigate("/my-garden");
   };
@@ -111,7 +107,10 @@ const CarePlan = () => {
     };
 
     setCarePlan(updatedPlan);
-    localStorage.setItem("plantastichaven_care_plan", JSON.stringify(updatedPlan));
+    try { localStorage.setItem("plantastichaven_care_plan", JSON.stringify(updatedPlan)); } catch {
+      toast({title:"Progress not saved",description:"Browser storage is unavailable. The checklist remains visible until you leave this page.",variant:"destructive"});
+      return;
+    }
 
     if (checked) {
       toast({
@@ -123,7 +122,7 @@ const CarePlan = () => {
   };
 
   const completedDaysCount = carePlan?.checklistState.filter(Boolean).length || 0;
-  const progressPercent = carePlan ? (completedDaysCount / carePlan.rescueDays.length) * 100 : 0;
+  const progressPercent = carePlan?.rescueDays.length ? (completedDaysCount / carePlan.rescueDays.length) * 100 : 0;
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
@@ -148,6 +147,7 @@ const CarePlan = () => {
                 </div>
 
                 <div className="flex flex-col sm:flex-row gap-3 shrink-0">
+                  {isPro&&<label className="text-xs text-muted-foreground">Moisture check every<select value={checkInterval} onChange={e=>setCheckInterval(Number(e.target.value))} className="block mt-1 rounded-md bg-background border border-input p-2 text-foreground">{WATER_INTERVALS.map(d=><option key={d} value={d}>{d} days</option>)}</select></label>}
                   <Button
                     type="button"
                     size="sm"
@@ -159,7 +159,7 @@ const CarePlan = () => {
                   </Button>
                   <Button asChild size="sm" className="rounded-xl font-bold bg-primary text-white hover:bg-primary/95 flex items-center gap-2">
                     <Link to="/free-pdf">
-                      <FileText className="w-4 h-4" /> Download PDF
+                      <FileText className="w-4 h-4" /> Print / Save PDF
                     </Link>
                   </Button>
                   <Button asChild variant="outline" size="sm" className="rounded-xl font-semibold border-border hover:bg-accent flex items-center gap-2">
@@ -179,7 +179,7 @@ const CarePlan = () => {
                       <Calendar className="w-5 h-5 text-primary" /> 7-Day Rescue Timeline
                     </h3>
                     <span className="text-sm font-semibold text-primary">
-                      {completedDaysCount} of 7 Done
+                      {completedDaysCount} of {carePlan.rescueDays.length} done
                     </span>
                   </div>
 
@@ -239,7 +239,7 @@ const CarePlan = () => {
                   {/* Diagnosis Result */}
                   <div className="bg-card border border-border rounded-2xl p-6 shadow-sm space-y-4">
                     <div className="flex items-center gap-2 text-red-600 font-bold text-xs uppercase tracking-wider">
-                      <AlertTriangle className="w-4 h-4" /> Root Cause
+                      <AlertTriangle className="w-4 h-4" /> Likely cause
                     </div>
                     <h3 className="text-xl font-bold font-heading text-foreground leading-tight">
                       {carePlan.title}
@@ -251,20 +251,20 @@ const CarePlan = () => {
 
                   {/* Today's Urgent Action */}
                   <div className="bg-amber-500/5 border border-amber-500/20 rounded-2xl p-6 shadow-sm space-y-3">
-                    <h4 className="text-sm font-bold text-amber-800 uppercase tracking-wider flex items-center gap-1.5 font-heading">
-                      <CheckCircle className="w-4 h-4 text-amber-600" /> Today's Action Required
+                    <h4 className="text-sm font-bold text-foreground uppercase tracking-wider flex items-center gap-1.5 font-heading">
+                      <CheckCircle className="w-4 h-4 text-amber-600" /> Today’s next step
                     </h4>
-                    <p className="text-xs text-amber-900 leading-relaxed font-medium font-body">
+                    <p className="text-xs text-foreground leading-relaxed font-medium font-body">
                       {carePlan.whatToDoToday}
                     </p>
                   </div>
 
                   {/* Mistakes to Avoid */}
                   <div className="bg-red-500/5 border border-red-500/10 rounded-2xl p-6 shadow-sm space-y-3">
-                    <h4 className="text-sm font-bold text-red-800 uppercase tracking-wider flex items-center gap-1.5 font-heading">
+                    <h4 className="text-sm font-bold text-foreground uppercase tracking-wider flex items-center gap-1.5 font-heading">
                       <XCircle className="w-4 h-4 text-red-500" /> Mistakes to Avoid
                     </h4>
-                    <ul className="list-disc pl-4 text-xs text-red-900 font-body space-y-1.5">
+                    <ul className="list-disc pl-4 text-xs text-foreground font-body space-y-1.5">
                       {carePlan.mistakes.map((mistake, idx) => (
                         <li key={idx}>{mistake}</li>
                       ))}
@@ -272,6 +272,8 @@ const CarePlan = () => {
                   </div>
                 </div>
               </div>
+
+              <SpeciesGuidance name={carePlan.plantName} />
 
               {/* Environmental Guidelines Section */}
               <div className="bg-card border border-border rounded-2xl p-6 md:p-8 shadow-card space-y-6">

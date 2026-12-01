@@ -1,3 +1,5 @@
+import { lookupCatalogPlant } from "@/lib/plantCatalog";
+
 export interface DiagnosisAnswers {
   plantName: string;
   mainProblem: string;
@@ -31,7 +33,7 @@ export const CARE_PLAN_STORAGE_KEY = "plantastichaven_care_plan";
 export function normalizeCarePlan(value: unknown): CarePlan | null {
   if (!value || typeof value !== "object") return null;
   const plan = value as Partial<CarePlan> & { whatToday?: string };
-  if (typeof plan.plantName !== "string" || !Array.isArray(plan.rescueDays)) {
+  if (typeof plan.plantName !== "string" || !Array.isArray(plan.rescueDays) || plan.rescueDays.length === 0 || !plan.rescueDays.every(day => typeof day === "string")) {
     return null;
   }
 
@@ -58,9 +60,7 @@ export function normalizeCarePlan(value: unknown): CarePlan | null {
     soilPotAdvice: plan.soilPotAdvice || "",
     mistakes: Array.isArray(plan.mistakes) ? plan.mistakes : [],
     relatedGuides: Array.isArray(plan.relatedGuides) ? plan.relatedGuides : [],
-    checklistState: Array.isArray(plan.checklistState)
-      ? plan.checklistState
-      : plan.rescueDays.map(() => false),
+    checklistState: plan.rescueDays.map((_,i) => Array.isArray(plan.checklistState) && plan.checklistState[i] === true),
     suggestedWaterIntervalDays:
       typeof plan.suggestedWaterIntervalDays === "number"
         ? plan.suggestedWaterIntervalDays
@@ -117,22 +117,25 @@ export function buildCarePlan(answers: DiagnosisAnswers): CarePlan {
 
   // Wilting alone is ambiguous: damp roots can wilt too. Do not infer drought
   // from a calendar interval when the reported root-zone moisture disagrees.
-  const isUnderwatered = soilMoisture === "Bone dry all the way down";
+  const catalog=lookupCatalogPlant(plantName);
+  const dryTolerant=/^(snake plant|zz plant|aloe vera|jade plant)$/i.test(catalog?.name || "");
+  const dehydrationSigns=/wilting|drooping|leaf drop/i.test(mainProblem);
+  const isUnderwatered = soilMoisture === "Bone dry all the way down" && (!dryTolerant || dehydrationSigns);
 
   const isLowHumidity =
     (mainProblem.toLowerCase().includes("tips") || mainProblem.toLowerCase().includes("brown")) &&
-    /calathea|fern|maranta|stromanthe|ctenanthe/i.test(plantName);
+    /calathea|fern|maranta|stromanthe|ctenanthe|goeppertia|peacock plant/i.test(plantName);
 
   const isLowLight =
     lightLevel === "Low light / dark corner" &&
-    (mainProblem.includes("slow") || mainProblem.includes("yellow"));
+    /slow|yellow/i.test(mainProblem);
 
   const isPests = /insects|pests|spots|powdery/i.test(mainProblem);
   const hasVisiblePests = /insects|pests/i.test(mainProblem);
 
   if (isOverwatered && !hasVisiblePests) {
     return finish(answers, {
-      title: "Overwatering & Root Rot Development",
+      title: "Overwatering risk / possible root stress",
       description:
         "Your answers suggest excess moisture or impaired drainage. Wet roots can lose access to oxygen and develop rot, but the symptoms alone do not prove an infection. Check the root zone and drainage before intervening.",
       whatToDoToday:
@@ -173,9 +176,9 @@ export function buildCarePlan(answers: DiagnosisAnswers): CarePlan {
 
   if (isUnderwatered && !isPests) {
     return finish(answers, {
-      title: "Severe Dehydration / Underwatering",
+      title: "Possible Dehydration / Underwatering",
       description:
-        "Your plant is suffering from chronic moisture deprivation. As the soil dries out completely, the plant's internal cell pressure drops, causing leaves to wilt, drop, or develop crisp brown margins. When soil becomes extremely dry, it can become hydrophobic, meaning water runs down the inner sides of the pot without actually soaking the roots.",
+        "Very dry root-zone soil can cause moisture stress, wilting and crisp margins. However, some species naturally tolerate dry soil. Confirm the condition of the roots and the plant's typical needs before rehydrating.",
       whatToDoToday:
         "Confirm that the root zone is dry and the container drains. Rehydrate gradually with room-temperature water. If dry mix repels water, bottom watering in a draining pot may help; remove the pot when the mix is evenly moist and drain thoroughly.",
       rescueDays: [
@@ -255,9 +258,9 @@ export function buildCarePlan(answers: DiagnosisAnswers): CarePlan {
 
   if (isLowLight && !isPests) {
     return finish(answers, {
-      title: "Light Starvation / Photosynthesis Deficit",
+      title: "Possible insufficient light",
       description:
-        "Your plant is not getting enough light to use the water in the pot. In low light, growth slows or stretches, leaves can yellow, and soil stays wet for a long time. That wet soil is a common path to root rot.",
+        "Low light can contribute to slower growth, yellowing and soil that stays wet. Compare the location with the plant’s species-specific light needs and check other possible causes before moving it.",
       whatToDoToday:
         "Move the plant closer to a window, or to a room with bright indirect light. Wipe dust off the leaves with a damp cloth so they can use the light they get.",
       rescueDays: [
@@ -270,7 +273,7 @@ export function buildCarePlan(answers: DiagnosisAnswers): CarePlan {
         "Consider adding an LED grow light if natural window light is limited.",
       ],
       wateringAdvice:
-        "Because a light-starved plant processes water extremely slowly, reduce watering frequency. Water only when the soil is dry at least halfway down the pot.",
+        "Because a light-starved plant processes water extremely slowly, reduce watering frequency. Check moisture below the surface and water only at the dryness appropriate for the species.",
       lightAdvice:
         "Acclimate the plant gradually. Moving a plant from a dark corner directly into scorching direct sun will sunburn the leaves.",
       soilPotAdvice:

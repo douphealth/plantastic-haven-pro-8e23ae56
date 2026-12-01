@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { buildCarePlan, CARE_PLAN_STORAGE_KEY, type CarePlan } from "@/lib/diagnosis";
 import { useAuth } from "@/contexts/AuthContext";
+import SpeciesGuidance from "@/components/shared/SpeciesGuidance";
 import { STRIPE_CONFIG } from "@/lib/stripe-config";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -40,14 +41,14 @@ interface QuizAnswers {
 }
 
 const POPULAR_PLANTS = [
-  "Monstera Deliciosa",
+  "Monstera deliciosa",
   "Snake Plant (Sansevieria)",
   "Fiddle Leaf Fig (Ficus lyrata)",
   "Pothos (Devil's Ivy)",
   "ZZ Plant (Zamioculcas zamiifolia)",
   "Aloe Vera",
   "Peace Lily (Spathiphyllum)",
-  "Calathea",
+  "Peacock plant (Goeppertia makoyana)",
   "Spider Plant (Chlorophytum comosum)",
   "Boston Fern",
   "Rubber Plant (Ficus elastica)",
@@ -191,7 +192,7 @@ const POPULAR_PLANTS = [
                       What is your plant's name?
                     </h2>
                     <p className="text-sm text-muted-foreground font-body">
-                      Select a popular houseplant or type its name below.
+                      Select a plant or type its name. If you are unsure, enter Unknown plant.
                     </p>
                   </div>
                   <Input
@@ -199,6 +200,8 @@ const POPULAR_PLANTS = [
                     placeholder="e.g. Fiddle Leaf Fig, Monstera..."
                     value={answers.plantName}
                     onChange={(e) => updateAnswer("plantName", e.target.value)}
+                    aria-label="Plant name"
+                    maxLength={120}
                     className="h-12 rounded-xl border-border focus:ring-primary text-base"
                   />
                   <div className="space-y-2">
@@ -498,13 +501,13 @@ const POPULAR_PLANTS = [
               {/* Header Badge */}
               <div className="bg-card border border-border rounded-2xl p-6 md:p-8 shadow-card space-y-4">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-500/10 border border-red-500/20 text-red-600 text-xs font-bold uppercase tracking-wider">
-                  <AlertTriangle className="w-3.5 h-3.5" /> Diagnosis Completed
+                  <AlertTriangle className="w-3.5 h-3.5" /> Assessment complete
                 </div>
 
                 <h2 ref={resultHeading} tabIndex={-1} className="text-2xl sm:text-3xl font-bold font-heading text-foreground">
                   Assessment for {diagnosisResult.plantName}
                   <br />
-                  <span className="text-red-600">{diagnosisResult.title}</span>
+                  <span className="text-primary">{diagnosisResult.title}</span>
                 </h2>
 
                 <p className="text-sm text-muted-foreground font-body leading-relaxed border-t border-border pt-4">
@@ -515,10 +518,10 @@ const POPULAR_PLANTS = [
 
               {/* What to do today */}
               <div className="bg-amber-500/5 border border-amber-500/20 rounded-2xl p-6 md:p-8 space-y-3">
-                <h3 className="text-lg font-bold font-heading text-amber-800 flex items-center gap-2">
+                <h3 className="text-lg font-bold font-heading text-foreground flex items-center gap-2">
                   <Sparkles className="w-5 h-5 text-amber-600" /> WHAT TO DO TODAY:
                 </h3>
-                <p className="text-sm text-amber-900 font-body leading-relaxed font-medium">
+                <p className="text-sm text-foreground font-body leading-relaxed font-medium">
                   {diagnosisResult.whatToDoToday}
                 </p>
               </div>
@@ -542,6 +545,8 @@ const POPULAR_PLANTS = [
                   ))}
                 </div>
               </div>
+
+              <SpeciesGuidance name={diagnosisResult.plantName} />
 
               {/* Advice Grid */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -575,10 +580,10 @@ const POPULAR_PLANTS = [
 
               {/* Mistakes to avoid */}
               <div className="bg-red-500/5 border border-red-500/10 rounded-2xl p-6 md:p-8 space-y-3">
-                <h3 className="text-lg font-bold font-heading text-red-800 flex items-center gap-2">
+                <h3 className="text-lg font-bold font-heading text-foreground flex items-center gap-2">
                   <XCircle className="w-5 h-5 text-red-500" /> Mistakes to Avoid:
                 </h3>
-                <ul className="list-disc pl-5 text-sm text-red-900 font-body space-y-1.5">
+                <ul className="list-disc pl-5 text-sm text-foreground font-body space-y-1.5">
                   {diagnosisResult.mistakes.map((mistake, idx) => (
                     <li key={idx}>{mistake}</li>
                   ))}
