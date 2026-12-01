@@ -205,10 +205,10 @@ const POPULAR_PLANTS = [
     <div className="min-h-screen flex flex-col bg-background">
       <Navbar />
 
-      <main id="main-content" className="flex-grow pt-24 pb-16">
+      <main id="main-content" className="pc-v2-assessment flex-grow pt-24 pb-16">
         <div className="container mx-auto px-4 max-w-2xl">
           {!showResults && (
-            <div ref={questionCard} className="bg-card border border-border rounded-2xl p-6 md:p-8 shadow-card animate-fade-in-up">
+            <div ref={questionCard} className="pc-v2-question-card bg-card border border-border rounded-2xl p-6 md:p-8 shadow-card animate-fade-in-up">
               <header className="mb-6 space-y-3">
                 <p className="ph-eyebrow"><Leaf className="h-4 w-4" aria-hidden="true"/> Free plant assessment</p>
                 <h1 className="font-heading text-3xl font-bold text-foreground">Houseplant problem checker</h1>
