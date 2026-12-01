@@ -13,13 +13,18 @@ const TABLE_PREFIX = "ph_db_";
 const PERSISTED_TABLES = ["user_plants", "plant_journal_entries", "lesson_progress", "profile"] as const;
 const CATALOG = catalogRows as Row[];
 
+let temporaryUserId: string | undefined;
 export function localUserId(): string {
-  let id = localStorage.getItem(LOCAL_USER_ID_KEY);
-  if (!id) {
-    id = crypto.randomUUID();
-    localStorage.setItem(LOCAL_USER_ID_KEY, id);
+  try {
+    let id = localStorage.getItem(LOCAL_USER_ID_KEY);
+    if (!id) {
+      id = crypto.randomUUID();
+      localStorage.setItem(LOCAL_USER_ID_KEY, id);
+    }
+    return id;
+  } catch {
+    return temporaryUserId ||= crypto.randomUUID();
   }
-  return id;
 }
 
 function readTable(table: string): Row[] {
@@ -246,19 +251,114 @@ export function exportLocalData() {
   return { app: "plantastichaven-pro", version: 1, exportedAt: new Date().toISOString(), tables };
 }
 
-export function importLocalData(data: unknown): number {
-  const tables = (data as { app?: string; tables?: Record<string, unknown> })?.tables;
-  if ((data as { app?: string })?.app !== "plantastichaven-pro" || !tables) {
-    throw new Error("This file is not a PlantasticHaven Pro backup");
+type BackupTable = typeof PERSISTED_TABLES[number];
+type ValidatedBackup = {tables: Record<BackupTable, Row[]>; count: number};
+export const MAX_BACKUP_BYTES = 12 * 1024 * 1024;
+
+const isRow = (value: unknown): value is Record<string, unknown> =>
+  Boolean(value && typeof value === "object" && !Array.isArray(value));
+function boundedText(value: unknown, max: number, label: string, required = false): string | null {
+  if (value == null || value === "") {
+    if (required) throw new Error("Missing " + label + ".");
+    return null;
   }
+  if (typeof value !== "string" || value.length > max || (required && !value.trim())) {
+    throw new Error("Invalid " + label + ".");
+  }
+  return value;
+}
+function backupDate(value: unknown, label: string): string | null {
+  const date = boundedText(value, 80, label);
+  if (date && !Number.isFinite(Date.parse(date))) throw new Error("Invalid " + label + ".");
+  return date;
+}
+function normalizeBackupRow(table: BackupTable, value: unknown, owner: string): Row {
+  if (!isRow(value)) throw new Error("Invalid record in " + table + ".");
+  if (table === "profile") {
+    return {user_id: owner, display_name: boundedText(value.display_name, 160, "display name")};
+  }
+  const base: Row = {
+    id: boundedText(value.id, 180, "record ID", true),
+    user_id: owner,
+    created_at: backupDate(value.created_at, "created date") || new Date().toISOString(),
+    updated_at: backupDate(value.updated_at, "updated date") || new Date().toISOString(),
+  };
+  if (table === "user_plants") {
+    const score = value.health_score;
+    if (score != null && (typeof score !== "number" || !Number.isFinite(score) || score < 0 || score > 100)) throw new Error("Invalid health observation.");
+    const interval = value.water_interval_days ?? 7;
+    if (typeof interval !== "number" || !Number.isInteger(interval) || interval < 1 || interval > 60) throw new Error("Invalid reminder interval.");
+    const photo = boundedText(value.photo_url, 1_800_000, "plant photo");
+    if (photo && !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(photo)) throw new Error("Invalid photo format in backup.");
+    return {...base,
+      nickname: boundedText(value.nickname, 180, "plant name", true),
+      location: boundedText(value.location, 160, "location") || "Indoor",
+      room: boundedText(value.room, 180, "room"),
+      notes: boundedText(value.notes, 24000, "plant notes"),
+      health_score: score ?? null,
+      last_watered: backupDate(value.last_watered, "last watering date"),
+      next_water_date: backupDate(value.next_water_date, "next check date"),
+      water_interval_days: interval,
+      plant_id: boundedText(value.plant_id, 180, "catalog ID"),
+      photo_url: photo,
+      last_checked: backupDate(value.last_checked, "last check date"),
+    };
+  }
+  if (table === "plant_journal_entries") {
+    return {...base, user_plant_id: boundedText(value.user_plant_id, 180, "journal plant ID", true),
+      note: boundedText(value.note, 24000, "journal note", true),
+      milestone_type: boundedText(value.milestone_type, 80, "journal type") || "general"};
+  }
+  const index = value.lesson_index;
+  if (typeof index !== "number" || !Number.isInteger(index) || index < 0 || index > 10000) throw new Error("Invalid lesson index.");
+  return {...base, course_id: boundedText(value.course_id, 180, "course ID", true), lesson_index: index};
+}
+function validateBackup(data: unknown, owner: string): ValidatedBackup {
+  if (!isRow(data) || data.app !== "plantastichaven-pro" || data.version !== 1 || !isRow(data.tables)) {
+    throw new Error("This file is not a supported PlantasticHaven Pro backup (version 1).");
+  }
+  const tables = {} as Record<BackupTable, Row[]>;
   let count = 0;
-  const owner = localUserId();
   for (const table of PERSISTED_TABLES) {
-    const rows = tables[table];
-    if (!Array.isArray(rows)) continue;
-    // Rows from another device are re-owned by this device's local id.
-    writeTable(table, rows.map((row) => (row && typeof row === "object" && "user_id" in row ? { ...row, user_id: owner } : row)));
-    count += rows.length;
+    const rows = data.tables[table];
+    if (!Array.isArray(rows) || rows.length > 20000 || (table === "profile" && rows.length > 1)) {
+      throw new Error("Missing or invalid table: " + table + ".");
+    }
+    const normalized = rows.map(row => normalizeBackupRow(table, row, owner));
+    if (table !== "profile" && new Set(normalized.map(row => row.id)).size !== normalized.length) {
+      throw new Error("Duplicate record IDs in " + table + ".");
+    }
+    tables[table] = normalized;
+    count += normalized.length;
   }
-  return count;
+  // Old versions could leave orphaned journal entries when deleting plants.
+  // Preserve those entries in the backup rather than silently destroying them.
+  return {tables, count};
+}
+export function inspectLocalBackup(data: unknown) {
+  const result = validateBackup(data, localUserId());
+  return {count: result.count, plants: result.tables.user_plants.length,
+    journalEntries: result.tables.plant_journal_entries.length,
+    lessons: result.tables.lesson_progress.length};
+}
+export function importLocalData(data: unknown): number {
+  // Validate all tables before touching existing data; never import a Pro license.
+  const validated = validateBackup(data, localUserId());
+  const keys = PERSISTED_TABLES.map(table => TABLE_PREFIX + table);
+  const previous = keys.map(key => localStorage.getItem(key));
+  const next = PERSISTED_TABLES.map(table => JSON.stringify(validated.tables[table]));
+  try {
+    // Remove old values first to avoid needing two copies under the quota.
+    keys.forEach(key => localStorage.removeItem(key));
+    keys.forEach((key, index) => localStorage.setItem(key, next[index]));
+  } catch {
+    try {
+      keys.forEach(key => localStorage.removeItem(key));
+      keys.forEach((key, index) => {if (previous[index] !== null) localStorage.setItem(key, previous[index]!);});
+    } catch {
+      throw new Error("Storage failed during restore and rollback. Use the backup you downloaded before restoring.");
+    }
+    throw new Error("The backup could not fit in browser storage. Your previous records have been restored.");
+  }
+  return validated.count;
 }

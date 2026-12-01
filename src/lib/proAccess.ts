@@ -27,12 +27,13 @@ export function emailProblem(value: string, emptyMessage: string): string | null
   return null;
 }
 
-export async function postApi<T>(path: string, body: unknown): Promise<ApiResult<T>> {
+export async function postApi<T>(path: string, body: unknown, options?: {signal?: AbortSignal}): Promise<ApiResult<T>> {
   try {
     const response = await fetch(path, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(body ?? {}),
+      ...(options?.signal ? {signal:options.signal}:{}),
     });
     const data = await response.json().catch(() => null);
     if (!response.ok) {
@@ -45,6 +46,7 @@ export async function postApi<T>(path: string, body: unknown): Promise<ApiResult
     }
     return { data: data as T, error: null, status: response.status };
   } catch {
+    if(options?.signal?.aborted)return {data:null,error:"The request timed out or was canceled. No automatic retry was made.",status:0,code:"ABORTED"};
     return { data: null, error: "You appear to be offline. Check your connection and try again.", status: 0 };
   }
 }

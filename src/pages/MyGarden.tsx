@@ -10,6 +10,7 @@ import AppLayout from "@/components/shared/AppLayout";
 import PDFExporter from "@/components/shared/PDFExporter";
 import { Link } from "react-router-dom";
 import { WATER_INTERVALS, insertGardenPlant, recordWatering } from "@/lib/plantCare";
+import { healthLabel, recordedHealth } from "@/lib/gardenOverview";
 import { toxicityLabel, type CatalogPlant } from "@/lib/plantCatalog";
 
 const MyGarden = () => {
@@ -28,14 +29,19 @@ const MyGarden = () => {
     plantId: "",
   });
   const [deleting, setDeleting] = useState<string | null>(null);
+  const [adding,setAdding]=useState(false);
+  const [query,setQuery]=useState("");
+  const [filter,setFilter]=useState("all");
+  const [loadError,setLoadError]=useState("");
 
   const fetchPlants = async () => {
     if (!user) return;
-    const { data } = await db
+    const { data, error } = await db
       .from("user_plants")
-      .select("*")
+      .select("*, plants(*)")
       .eq("user_id", user.id)
       .order("created_at", { ascending: false });
+    setLoadError(error?.message||"");
     setPlants(data || []);
     setLoading(false);
   };
@@ -64,7 +70,8 @@ const MyGarden = () => {
 
   const addPlant = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user) return;
+    if (!user || adding) return;
+    setAdding(true);
     const { error } = await insertGardenPlant({
       userId: user.id,
       nickname: form.nickname,
@@ -82,12 +89,15 @@ const MyGarden = () => {
       setShowAdd(false);
       fetchPlants();
     }
+    setAdding(false);
   };
 
   const deletePlant = async (id: string) => {
+    if(deleting||!window.confirm("Remove this plant from your garden? Its existing journal records remain in your backup."))return;
     setDeleting(id);
-    await db.from("user_plants").delete().eq("id", id);
-    toast({ title: "Plant removed" });
+    const {error}=await db.from("user_plants").delete().eq("id", id).eq("user_id",user.id);
+    if(error)toast({title:"Could not remove plant",description:error.message,variant:"destructive"});
+    else toast({ title: "Plant removed" });
     setDeleting(null);
     fetchPlants();
   };
@@ -102,6 +112,7 @@ const MyGarden = () => {
     fetchPlants();
   };
 
+  const visiblePlants=plants.filter(p=>[p.nickname,p.room,p.location,p.plants?.name].filter(Boolean).join(" ").toLowerCase().includes(query.trim().toLowerCase())&&(filter==="all"||(filter==="due"&&p.next_water_date&&new Date(p.next_water_date)<=new Date())||(filter==="unrated"&&recordedHealth(p.health_score)===null)));
   return (
     <AppLayout>
       <div className="max-w-5xl mx-auto space-y-6">
@@ -115,11 +126,13 @@ const MyGarden = () => {
           </Button>
         </div>
 
+        {loadError&&<p role="alert" className="text-sm text-destructive">{loadError}</p>}
+        {!loading&&plants.length>0&&<div className="ph-panel p-4 flex flex-col sm:flex-row gap-3"><label className="flex-1 text-sm font-semibold">Search garden<Input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Name, room, species…" className="mt-1"/></label><label className="text-sm font-semibold">Show<select value={filter} onChange={e=>setFilter(e.target.value)} className="mt-1 block h-10 w-full rounded-md border border-input bg-background px-3"><option value="all">All plants</option><option value="due">Checks due now</option><option value="unrated">Not rated</option></select></label></div>}
         {showAdd && (
           <form onSubmit={addPlant} className="bg-card rounded-2xl p-6 shadow-elevated border border-border space-y-4 animate-fade-in-up">
             <div className="flex justify-between items-center">
               <h2 className="font-heading text-xl font-semibold">Add New Plant</h2>
-              <button type="button" onClick={() => setShowAdd(false)}><X className="w-5 h-5 text-muted-foreground" /></button>
+              <button type="button" aria-label="Close add plant form" onClick={() => setShowAdd(false)}><X className="w-5 h-5 text-muted-foreground" /></button>
             </div>
             <div className="space-y-2">
               <Label htmlFor="species">Species from the catalog</Label>
@@ -147,12 +160,12 @@ const MyGarden = () => {
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>Nickname *</Label>
-                <Input value={form.nickname} onChange={(e) => setForm({ ...form, nickname: e.target.value })} placeholder="e.g. Monty" required />
+                <Label htmlFor="garden-name">Nickname *</Label>
+                <Input id="garden-name" maxLength={180} value={form.nickname} onChange={(e) => setForm({ ...form, nickname: e.target.value })} placeholder="e.g. Monty" required />
               </div>
               <div className="space-y-2">
-                <Label>Location</Label>
-                <select value={form.location} onChange={(e) => setForm({ ...form, location: e.target.value })} className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm">
+                <Label htmlFor="garden-location">Location</Label>
+                <select id="garden-location" value={form.location} onChange={(e) => setForm({ ...form, location: e.target.value })} className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm">
                   <option>Indoor</option>
                   <option>Outdoor</option>
                   <option>Balcony</option>
@@ -160,12 +173,12 @@ const MyGarden = () => {
                 </select>
               </div>
               <div className="space-y-2">
-                <Label>Room</Label>
-                <Input value={form.room} onChange={(e) => setForm({ ...form, room: e.target.value })} placeholder="e.g. Living room" />
+                <Label htmlFor="garden-room">Room</Label>
+                <Input id="garden-room" maxLength={180} value={form.room} onChange={(e) => setForm({ ...form, room: e.target.value })} placeholder="e.g. Living room" />
               </div>
               <div className="space-y-2">
-                <Label>Notes</Label>
-                <Input value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="Any notes..." />
+                <Label htmlFor="garden-notes">Notes</Label>
+                <Input id="garden-notes" maxLength={2000} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="Any notes..." />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="water-interval">Reminder every</Label>
@@ -186,7 +199,7 @@ const MyGarden = () => {
                 </p>
               </div>
             </div>
-            <Button type="submit" variant="hero" className="rounded-xl">Add to Garden</Button>
+            <Button type="submit" variant="hero" disabled={adding||!form.nickname.trim()} className="rounded-xl">{adding?"Adding…":"Add to Garden"}</Button>
           </form>
         )}
 
@@ -212,18 +225,21 @@ const MyGarden = () => {
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {plants.map((plant) => {
+            {visiblePlants.length===0&&<p className="text-sm text-muted-foreground col-span-full">No plants match your search.</p>}
+            {visiblePlants.map((plant) => {
               const needsWater = plant.next_water_date && new Date(plant.next_water_date) <= new Date();
               return (
                 <div key={plant.id} className="bg-card rounded-2xl p-5 shadow-card border border-border hover:shadow-elevated transition-all group">
+                  {typeof plant.photo_url==="string"&&/^data:image\/(jpeg|png|webp);base64,/.test(plant.photo_url)&&<img src={plant.photo_url} alt={"Photo of "+plant.nickname} className="w-full h-36 object-cover rounded-xl mb-3" loading="lazy"/>}
                   <div className="flex justify-between items-start mb-3">
                     <Link to={`/plant/${plant.id}`} className="flex-1 min-w-0">
-                      <h3 className="font-heading text-lg font-semibold text-card-foreground group-hover:text-primary transition-colors">{plant.nickname}</h3>
+                      <h3 className="font-heading text-lg font-semibold text-card-foreground group-hover:text-primary transition-colors break-words">{plant.nickname}</h3>
                       <p className="text-xs text-muted-foreground">{plant.location}{plant.room ? ` · ${plant.room}` : ""}</p>
                     </Link>
                     <button
                       onClick={() => deletePlant(plant.id)}
                       disabled={deleting === plant.id}
+                      aria-label={"Delete " + plant.nickname}
                       className="text-muted-foreground hover:text-destructive transition-colors disabled:opacity-50"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -232,23 +248,23 @@ const MyGarden = () => {
 
                   <div className="mb-3">
                     <div className="flex justify-between text-xs mb-1">
-                      <span className="text-muted-foreground">Health</span>
-                      <span className={`font-bold ${plant.health_score >= 80 ? "text-primary" : plant.health_score >= 50 ? "text-secondary" : "text-bloom"}`}>{plant.health_score}%</span>
+                      <span className="text-muted-foreground">Your observation</span>
+                      <span className={`font-bold ${plant.health_score >= 80 ? "text-primary" : plant.health_score >= 50 ? "text-secondary" : "text-bloom"}`}>{healthLabel(plant.health_score)}</span>
                     </div>
-                    <div className="h-1.5 rounded-full bg-muted overflow-hidden">
+                    {recordedHealth(plant.health_score)!==null && <div className="h-1.5 rounded-full bg-muted overflow-hidden">
                       <div
                         className={`h-full rounded-full transition-all ${plant.health_score >= 80 ? "bg-primary" : plant.health_score >= 50 ? "bg-secondary" : "bg-bloom"}`}
                         style={{ width: `${plant.health_score}%` }}
                       />
-                    </div>
+                    </div>}
                   </div>
 
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap gap-2 items-center justify-between">
                     <div className="text-xs text-muted-foreground">
-                      {plant.last_watered ? `Watered ${new Date(plant.last_watered).toLocaleDateString()}` : "Never watered"}
+                      {plant.last_watered ? `Watered ${new Date(plant.last_watered).toLocaleDateString()}` : "No watering recorded"}
                     </div>
                     <Button size="sm" variant={needsWater ? "hero" : "outline"} onClick={() => waterPlant(plant.id, plant.water_interval_days)} className="rounded-lg text-xs h-8">
-                      <Droplets className="w-3 h-3 mr-1" /> {needsWater ? "Water Now!" : "Water"}
+                      <Droplets className="w-3 h-3 mr-1" /> Record watering
                     </Button>
                   </div>
 
@@ -258,7 +274,7 @@ const MyGarden = () => {
                     </Link>
                     <PDFExporter 
                       plant={plant} 
-                      triggerText="Print Care Guide & Label Tag" 
+                      triggerText="Print care guide" 
                       variant="ghost" 
                       size="icon"
                     />

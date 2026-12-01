@@ -40,6 +40,28 @@ describe("care plan diagnosis", () => {
     expect(plan.whatToDoToday).toMatch(/bottom watering/i);
   });
 
+  it("does not prescribe extra water for wilting in damp soil", () => {
+    const plan = buildCarePlan({ ...answers, soilMoisture: "Damp and moist" });
+    expect(plan.title).toContain("Uncertain Cause");
+    expect(plan.whatToDoToday).not.toMatch(/bottom watering/i);
+  });
+
+  it("does not infer drought from infrequent watering of damp soil", () => {
+    const plan = buildCarePlan({ ...answers, mainProblem: "Yellowing leaves", wateringFrequency: "Only when completely dry (every 3-4 weeks/monthly)", soilMoisture: "Damp and moist" });
+    expect(plan.title).not.toContain("Underwatering");
+  });
+
+  it("prioritizes visible pests and does not prescribe unidentified pesticide treatment", () => {
+    const plan = buildCarePlan({ ...answers, mainProblem: "Visible tiny insects or pests" });
+    expect(plan.title).toContain("Possible Pest");
+    expect(plan.whatToDoToday).toMatch(/until the likely cause is identified/);
+  });
+
+  it("does not automatically attribute brown tips on a snake plant to humidity", () => {
+    const plan = buildCarePlan({ ...answers, plantName: "Snake Plant (Sansevieria)", mainProblem: "Brown leaf tips/edges", soilMoisture: "Damp and moist" });
+    expect(plan.title).toContain("Uncertain Cause");
+  });
+
   it("repairs care plans saved before the field rename", () => {
     const plan = normalizeCarePlan({
       plantName: "Pothos",

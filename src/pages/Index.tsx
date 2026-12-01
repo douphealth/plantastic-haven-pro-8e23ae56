@@ -1,207 +1,100 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
+import { ArrowRight, BookOpen, CalendarDays, CheckCircle2, FileText, Leaf, Scan, ShieldCheck, Sprout } from "lucide-react";
 import { readStoredCarePlan } from "@/lib/diagnosis";
+import { useAuth } from "@/contexts/AuthContext";
 import Navbar from "@/components/Navbar";
 import PricingSection from "@/components/PricingSection";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
-import { 
-  Leaf, 
-  FileText, 
-  Download, 
-  Sparkles, 
-  Clock, 
-  CheckCircle2, 
-  HelpCircle, 
-  ArrowRight,
-  ShieldCheck
-} from "lucide-react";
+import heroPlants from "@/assets/hero-plants.jpg";
 
 const Index = () => {
-  const [hasCarePlan, setHasCarePlan] = useState(false);
-  const [savedPlantName, setSavedPlantName] = useState("");
-
-  useEffect(() => {
-    const saved = readStoredCarePlan();
-    if (saved?.plantName) {
-      setHasCarePlan(true);
-      setSavedPlantName(saved.plantName);
-    }
-  }, []);
-
+  const { isPro } = useAuth();
+  const [savedPlant, setSavedPlant] = useState("");
+  useEffect(() => { setSavedPlant(readStoredCarePlan()?.plantName || ""); }, []);
   return (
-    <div className="min-h-screen flex flex-col bg-background selection:bg-primary/20">
+    <div className="min-h-screen flex flex-col bg-background">
       <Navbar />
-
-      {/* Hero Section */}
-      <section className="relative pt-28 pb-16 md:pt-36 md:pb-24 overflow-hidden">
-        {/* Background Gradients */}
-        <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] rounded-full bg-primary/5 blur-[120px] pointer-events-none" />
-        <div className="absolute bottom-[10%] right-[-10%] w-[60%] h-[60%] rounded-full bg-secondary/5 blur-[150px] pointer-events-none" />
-
-        <div className="container mx-auto px-4 max-w-6xl text-center">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/20 mb-6 animate-fade-in-up">
-            <Sparkles className="w-4 h-4 text-primary" />
-            <span className="text-xs font-semibold text-primary">No Signup Required • 100% Instant Value</span>
-          </div>
-
-          <h1 className="font-heading text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-extrabold text-foreground tracking-tight mb-6 animate-fade-in-up">
-            Thrive, Don't Just
-            <br />
-            <span className="text-gradient-primary">Survive.</span>
-          </h1>
-
-          <p className="text-base sm:text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed mb-10 md:mb-12 font-body">
-            Get professional plant diagnostics and a personalized 7-day rescue care plan in under 60 seconds. Free, simple, and tailored specifically to your plant.
-          </p>
-
-          {/* Action CTAs Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto mb-16 text-left">
-            {/* CTA 1: Diagnose Plant */}
-            <div className="group relative bg-card hover:bg-card/80 border border-border hover:border-primary/30 rounded-2xl p-6 md:p-8 shadow-card hover:shadow-elevated transition-all duration-300 flex flex-col justify-between overflow-hidden">
-              <div className="absolute top-0 right-0 w-24 h-24 bg-primary/5 rounded-bl-full group-hover:bg-primary/10 transition-colors" />
-              <div>
-                <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center text-primary mb-6">
-                  <Leaf className="w-6 h-6" />
-                </div>
-                <h3 className="text-xl font-bold font-heading text-foreground mb-2 group-hover:text-primary transition-colors">
-                  Diagnose My Plant
-                </h3>
-                <p className="text-sm text-muted-foreground leading-relaxed mb-6 font-body">
-                  Experiencing yellow leaves, spots, or wilting? Answer 7 quick questions to identify the root cause instantly.
-                </p>
-              </div>
-              <Button asChild size="lg" className="w-full justify-between rounded-xl font-bold bg-primary text-white hover:bg-primary/95 group-hover:scale-[1.01] transition-transform">
-                <Link to="/diagnose">
-                  Start Quiz <ArrowRight className="w-4 h-4" />
-                </Link>
-              </Button>
-            </div>
-
-            {/* CTA 2: Create Free PDF */}
-            <div className="group relative bg-card hover:bg-card/80 border border-border hover:border-primary/30 rounded-2xl p-6 md:p-8 shadow-card hover:shadow-elevated transition-all duration-300 flex flex-col justify-between overflow-hidden">
-              <div className="absolute top-0 right-0 w-24 h-24 bg-secondary/5 rounded-bl-full group-hover:bg-secondary/10 transition-colors" />
-              <div>
-                <div className="w-12 h-12 rounded-xl bg-secondary/15 flex items-center justify-center text-secondary-foreground mb-6">
-                  <FileText className="w-6 h-6" />
-                </div>
-                <h3 className="text-xl font-bold font-heading text-foreground mb-2 group-hover:text-secondary-foreground transition-colors">
-                  Create Free PDF
-                </h3>
-                <p className="text-sm text-muted-foreground leading-relaxed mb-6 font-body">
-                  Generate a beautifully formatted, premium plant care PDF. Includes checklists, guides, and notes without signing up.
-                </p>
-              </div>
-              <Button asChild variant="secondary" size="lg" className="w-full justify-between rounded-xl font-bold group-hover:scale-[1.01] transition-transform">
-                <Link to="/free-pdf">
-                  Customize PDF <ArrowRight className="w-4 h-4" />
-                </Link>
-              </Button>
-            </div>
-
-            {/* CTA 3: Care Plan (Conditional) */}
-            <div className="group relative bg-card hover:bg-card/80 border border-border hover:border-primary/30 rounded-2xl p-6 md:p-8 shadow-card hover:shadow-elevated transition-all duration-300 flex flex-col justify-between overflow-hidden">
-              <div className="absolute top-0 right-0 w-24 h-24 bg-emerald-500/5 rounded-bl-full group-hover:bg-emerald-500/10 transition-colors" />
-              <div>
-                <div className="w-12 h-12 rounded-xl bg-emerald-500/10 flex items-center justify-center text-emerald-600 mb-6">
-                  <Download className="w-6 h-6" />
-                </div>
-                <h3 className="text-xl font-bold font-heading text-foreground mb-2 group-hover:text-emerald-600 transition-colors">
-                  {hasCarePlan ? "Download My Care Plan" : "My Care Plan"}
-                </h3>
-                <p className="text-sm text-muted-foreground leading-relaxed mb-6 font-body">
-                  {hasCarePlan 
-                    ? `Retrieve your saved care plan and 7-day checklist for your ${savedPlantName}.`
-                    : "No active care plan found yet. Complete a diagnosis to generate and track your plant rescue plan here."
-                  }
-                </p>
-              </div>
-              {hasCarePlan ? (
-                <Button asChild variant="outline" size="lg" className="w-full justify-between rounded-xl font-bold border-emerald-600/30 text-emerald-700 hover:bg-emerald-500/5 hover:text-emerald-800">
-                  <Link to="/care-plan">
-                    View Plan ({savedPlantName}) <ArrowRight className="w-4 h-4" />
-                  </Link>
-                </Button>
-              ) : (
-                <Button asChild variant="outline" size="lg" className="w-full justify-between rounded-xl font-bold border-border text-muted-foreground hover:bg-accent hover:text-foreground">
-                  <Link to="/diagnose">
-                    Diagnose First <HelpCircle className="w-4 h-4" />
-                  </Link>
-                </Button>
-              )}
-            </div>
-          </div>
-
-          {/* Value Steps Section */}
-          <div className="mt-8 border-t border-border pt-16 max-w-4xl mx-auto">
-            <h2 className="font-heading text-2xl md:text-3xl font-bold text-foreground mb-12">
-              Value in Under 60 Seconds
-            </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-8 text-center">
-              <div className="flex flex-col items-center">
-                <div className="w-12 h-12 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center text-primary font-bold text-lg mb-4">
-                  1
-                </div>
-                <h4 className="font-bold text-foreground mb-2">Identify Problem</h4>
-                <p className="text-sm text-muted-foreground font-body">
-                  Answer 7 questions about soil, water, drainage, and symptoms.
-                </p>
-              </div>
-
-              <div className="flex flex-col items-center">
-                <div className="w-12 h-12 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center text-primary font-bold text-lg mb-4">
-                  2
-                </div>
-                <h4 className="font-bold text-foreground mb-2">Get Actionable Steps</h4>
-                <p className="text-sm text-muted-foreground font-body">
-                  Instantly receive your 7-day rescue checklist and advice.
-                </p>
-              </div>
-
-              <div className="flex flex-col items-center">
-                <div className="w-12 h-12 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center text-primary font-bold text-lg mb-4">
-                  3
-                </div>
-                <h4 className="font-bold text-foreground mb-2">Download Premium PDF</h4>
-                <p className="text-sm text-muted-foreground font-body">
-                  Save your personalized care calendar offline as a beautiful PDF guide.
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Quick FAQ / Proof Section */}
-          <div className="mt-16 bg-card border border-border rounded-2xl p-6 md:p-10 max-w-4xl mx-auto text-left flex flex-col md:flex-row items-center justify-between gap-6 shadow-sm">
-            <div className="space-y-2 max-w-md">
-              <div className="flex items-center gap-2 text-emerald-600 font-semibold text-sm">
-                <ShieldCheck className="w-4 h-4" />
-                <span>Private & Zero Obligation</span>
-              </div>
-              <h3 className="font-heading text-xl md:text-2xl font-bold text-foreground">
-                No credit cards. No passwords. Just care.
-              </h3>
-              <p className="text-sm text-muted-foreground leading-relaxed font-body">
-                We believe plant care should be instant and friction-free. We save your diagnosis strictly on your local browser database, so your data stays entirely yours.
+      <main id="main-content" className="flex-1 pt-24">
+        <section className="mx-auto max-w-7xl px-5 sm:px-8 pb-12 md:pb-20">
+          <div className="grid items-center gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-14">
+            <div className="py-4 lg:py-12">
+              <p className="ph-eyebrow"><Sprout className="h-4 w-4" aria-hidden="true" /> PlantasticHaven ProCare</p>
+              <h1 className="mt-5 max-w-3xl font-heading text-4xl sm:text-5xl lg:text-6xl font-bold leading-[1.08] tracking-tight text-foreground">
+                Happier plants.<br/><span className="text-primary">Clearer care.</span>
+              </h1>
+              <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted-foreground">
+                Yellow leaves, wilting or brown tips? Find likely causes, decide what to check today, and follow a personalized seven-day rescue plan.
               </p>
-            </div>
-            <div className="flex flex-row md:flex-col gap-4 w-full md:w-auto">
-              <div className="bg-background rounded-xl p-3 border border-border text-center flex-1 md:flex-none">
-                <div className="text-2xl font-black text-primary">60s</div>
-                <div className="text-xxs uppercase tracking-wider text-muted-foreground">Time to PDF</div>
+              <div className="mt-8 flex flex-col sm:flex-row gap-3">
+                <Button asChild size="lg" className="min-h-14 rounded-full px-7 font-semibold text-base whitespace-normal">
+                  <Link to="/diagnose">Start free plant check <ArrowRight aria-hidden="true" /></Link>
+                </Button>
+                <Button asChild variant="outline" size="lg" className="min-h-14 rounded-full px-7 font-semibold whitespace-normal">
+                  <Link to={savedPlant ? "/care-plan" : "/free-pdf"}>{savedPlant ? "Continue my plan" : "See a sample care guide"}</Link>
+                </Button>
               </div>
-              <div className="bg-background rounded-xl p-3 border border-border text-center flex-1 md:flex-none">
-                <div className="text-2xl font-black text-secondary-foreground">100%</div>
-                <div className="text-xxs uppercase tracking-wider text-muted-foreground">Free Access</div>
+              <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
+                {["No account", "No card", "Seven questions"].map(t=><span key={t} className="flex items-center gap-1.5"><CheckCircle2 className="h-4 w-4 text-primary" aria-hidden="true"/>{t}</span>)}
+              </div>
+              {isPro && <Link className="mt-6 inline-flex gap-2 items-center font-semibold text-primary hover:underline" to="/dashboard">Open my Pro workspace <ArrowRight className="h-4 w-4"/></Link>}
+            </div>
+            <div className="relative overflow-hidden rounded-[2rem] border border-border bg-muted shadow-elevated min-h-[330px]">
+              <img src={heroPlants} alt="Green houseplants in an indoor setting" className="absolute inset-0 h-full w-full object-cover" fetchPriority="high" decoding="async" />
+              <div className="relative flex min-h-[360px] sm:min-h-[440px] lg:min-h-[530px] items-end p-4 sm:p-7 bg-gradient-to-t from-black/60 via-transparent to-transparent">
+                <div className="w-full max-w-sm rounded-2xl bg-card/95 p-5 shadow-elevated text-card-foreground">
+                  <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-primary"><Leaf className="h-4 w-4" aria-hidden="true"/> Example assessment</div>
+                  <h2 className="font-heading text-2xl font-semibold mt-3">Wilting with damp soil?</h2>
+                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Wilting does not always mean thirst. Check drainage and moisture below the surface before adding water.</p>
+                  <Link to="/diagnose" className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-primary hover:underline">Check your plant <ArrowRight className="h-4 w-4"/></Link>
+                </div>
               </div>
             </div>
           </div>
-        </div>
-      </section>
-
-      <PricingSection />
-      <Footer />
+        </section>
+        <section className="border-y border-border bg-card/60">
+          <div className="mx-auto max-w-7xl px-5 sm:px-8 grid gap-5 py-9 sm:grid-cols-3">
+            {[
+              { icon: Leaf, title:"Understand symptoms", body:"Compare soil, light, drainage and watering to explore plausible causes." },
+              { icon: CalendarDays, title:"Make a practical plan", body:"Get a seven-day checklist and check progress at your own pace." },
+              { icon: FileText, title:"Keep your care guide", body:"Customize the printable report and save it as a PDF on your device." }
+            ].map(({icon: Icon,title,body},i)=><article key={title} className="flex items-start gap-4"><div className="ph-icon"><Icon className="h-5 w-5" aria-hidden="true"/></div><div><p className="text-xs text-muted-foreground font-medium">0{i+1}</p><h2 className="font-heading text-lg font-bold mt-1">{title}</h2><p className="text-sm leading-relaxed text-muted-foreground mt-1">{body}</p></div></article>)}
+          </div>
+        </section>
+        <section className="mx-auto max-w-7xl px-5 sm:px-8 py-16 md:py-24">
+          <div className="max-w-2xl mb-9"><p className="ph-eyebrow">From rescue to routine</p><h2 className="mt-3 font-heading text-3xl md:text-4xl font-bold">The tools you need, in one place.</h2><p className="mt-3 text-muted-foreground">Use the free tools any time. Pro adds a personal workspace for ongoing care.</p></div>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {[
+              { icon: Leaf, title:"Plant rescue", body:"Seven questions, likely causes and what to do next.", href:"/diagnose", label:"Free", action:"Start assessment" },
+              { icon: FileText, title:"Printable care guide", body:"Keep your own checklist, notes and care information offline.", href:"/free-pdf", label:"Free", action:"Open PDF preview" },
+              { icon: BookOpen, title:"Care library", body:"Learn about soil, light, watering and common plant issues.", href:"/guides", label:"Free", action:"Read guides" },
+              { icon: Sprout, title:"My garden", body:"Save plant records and keep notes for your collection on this device.", href:isPro?"/my-garden":"/settings", label:"Pro", action:isPro?"Open garden":"Explore Pro" },
+              { icon: CalendarDays, title:"Care calendar", body:"See upcoming care checks and record when you actually water.", href:isPro?"/care-calendar":"/settings", label:"Pro", action:isPro?"Open calendar":"Explore Pro" },
+              { icon: Scan, title:"AI plant identifier", body:"Use a photo or description to explore likely species. Confirm the result before relying on it.", href:isPro?"/plant-identifier":"/settings", label:"Pro", action:isPro?"Open identifier":"Explore Pro" },
+            ].map(({icon:Icon,title,body,href,label,action})=><article key={title} className="ph-panel p-6 flex flex-col"><div className="flex justify-between items-center"><span className="ph-icon"><Icon className="h-5 w-5" aria-hidden="true"/></span><span className="text-xs font-semibold tracking-wide text-muted-foreground">{label}</span></div><h3 className="mt-5 text-xl font-heading font-bold">{title}</h3><p className="mt-2 flex-1 text-sm leading-relaxed text-muted-foreground">{body}</p><Link to={href} className="mt-5 flex items-center gap-2 font-semibold text-sm text-primary hover:underline">{action}<ArrowRight className="w-4 h-4"/></Link></article>)}
+          </div>
+          {savedPlant && <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-primary/20 bg-accent p-5"><div><p className="text-xs text-accent-foreground font-bold uppercase tracking-wide">Your saved plan</p><p className="font-heading text-xl font-bold break-words">{savedPlant}</p></div><Button asChild><Link to="/care-plan">Continue plan <ArrowRight /></Link></Button></div>}
+        </section>
+        <PricingSection />
+        <section className="mx-auto max-w-5xl px-5 sm:px-8 py-12 md:py-16">
+          <div className="grid gap-8 md:grid-cols-[0.7fr_1.3fr]">
+            <div><p className="ph-eyebrow">Good to know</p><h2 className="font-heading font-bold text-3xl mt-3">Care with confidence.</h2><p className="text-sm text-muted-foreground mt-3">Transparent tools, not promises of a certain diagnosis.</p></div>
+            <div className="divide-y divide-border border-y border-border">
+              {[
+                ["Is the plant assessment really free?","Yes. The seven-question assessment, rescue checklist, guides and free PDF are available without signing up or entering a card."],
+                ["Can the free check identify a plant from a photo?","No. The free assessment uses your answers. Photo or description-based identification is a Pro feature, and its result is a best guess."],
+                ["Where are my plants and notes stored?","Your free checklist and Pro garden records are saved in this browser when storage is available. The AI identifier sends submitted information to the identification service. See the privacy policy for details."],
+                ["Do reminders tell me when I must water?","No. They remind you to check the plant. Water only when the root-zone moisture and the plant's needs indicate it is appropriate."],
+                ["Do I need a subscription?","Pro is offered as a one-time purchase. No recurring subscription is required for this offer."]
+              ].map(([q,a])=><details key={q} className="py-4 group"><summary className="cursor-pointer font-semibold leading-relaxed text-foreground">{q}</summary><p className="mt-3 text-sm leading-relaxed text-muted-foreground">{a}</p></details>)}
+            </div>
+          </div>
+          <div className="mt-10 flex items-center gap-3 rounded-2xl bg-muted/50 border border-border p-4 text-sm text-muted-foreground"><ShieldCheck className="h-5 w-5 shrink-0 text-primary" aria-hidden="true"/><p>Plant care guidance, not a laboratory diagnosis. <Link className="font-semibold text-primary hover:underline" to="/privacy">Privacy</Link> · <Link className="font-semibold text-primary hover:underline" to="/terms">Terms</Link></p></div>
+        </section>
+      </main>
+      <Footer/>
     </div>
   );
 };
-
 export default Index;

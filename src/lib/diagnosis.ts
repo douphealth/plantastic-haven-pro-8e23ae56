@@ -1,3 +1,5 @@
+import { lookupCatalogPlant } from "@/lib/plantCatalog";
+
 export interface DiagnosisAnswers {
   plantName: string;
   mainProblem: string;
@@ -31,7 +33,7 @@ export const CARE_PLAN_STORAGE_KEY = "plantastichaven_care_plan";
 export function normalizeCarePlan(value: unknown): CarePlan | null {
   if (!value || typeof value !== "object") return null;
   const plan = value as Partial<CarePlan> & { whatToday?: string };
-  if (typeof plan.plantName !== "string" || !Array.isArray(plan.rescueDays)) {
+  if (typeof plan.plantName !== "string" || !Array.isArray(plan.rescueDays) || plan.rescueDays.length === 0 || !plan.rescueDays.every(day => typeof day === "string")) {
     return null;
   }
 
@@ -58,9 +60,7 @@ export function normalizeCarePlan(value: unknown): CarePlan | null {
     soilPotAdvice: plan.soilPotAdvice || "",
     mistakes: Array.isArray(plan.mistakes) ? plan.mistakes : [],
     relatedGuides: Array.isArray(plan.relatedGuides) ? plan.relatedGuides : [],
-    checklistState: Array.isArray(plan.checklistState)
-      ? plan.checklistState
-      : plan.rescueDays.map(() => false),
+    checklistState: plan.rescueDays.map((_,i) => Array.isArray(plan.checklistState) && plan.checklistState[i] === true),
     suggestedWaterIntervalDays:
       typeof plan.suggestedWaterIntervalDays === "number"
         ? plan.suggestedWaterIntervalDays
@@ -112,45 +112,45 @@ export function buildCarePlan(answers: DiagnosisAnswers): CarePlan {
     mainProblem.includes("root rot") ||
     soilMoisture === "Always soggy, wet, or muddy" ||
     soilMoisture.includes("wet/damp deep below") ||
-    (potDrainage === "No drainage holes" && soilMoisture.includes("soggy")) ||
-    (wateringFrequency === "Every single day" && !lightLevel.includes("Direct"));
+    (soilMoisture === "Damp and moist" &&
+      (potDrainage === "No drainage holes" || wateringFrequency === "Every single day"));
 
-  const isUnderwatered =
-    mainProblem.includes("wilting") ||
-    soilMoisture === "Bone dry all the way down" ||
-    (wateringFrequency.includes("monthly") && !mainProblem.includes("insects"));
+  // Wilting alone is ambiguous: damp roots can wilt too. Do not infer drought
+  // from a calendar interval when the reported root-zone moisture disagrees.
+  const catalog=lookupCatalogPlant(plantName);
+  const dryTolerant=/^(snake plant|zz plant|aloe vera|jade plant)$/i.test(catalog?.name || "");
+  const dehydrationSigns=/wilting|drooping|leaf drop/i.test(mainProblem);
+  const isUnderwatered = soilMoisture === "Bone dry all the way down" && (!dryTolerant || dehydrationSigns);
 
   const isLowHumidity =
-    mainProblem.includes("tips") ||
-    (plantName.toLowerCase().includes("calathea") &&
-      mainProblem.includes("brown")) ||
-    (plantName.toLowerCase().includes("fern") && mainProblem.includes("brown"));
+    (mainProblem.toLowerCase().includes("tips") || mainProblem.toLowerCase().includes("brown")) &&
+    /calathea|fern|maranta|stromanthe|ctenanthe|goeppertia|peacock plant/i.test(plantName);
 
   const isLowLight =
     lightLevel === "Low light / dark corner" &&
-    (mainProblem.includes("slow") || mainProblem.includes("yellow"));
+    /slow|yellow/i.test(mainProblem);
 
-  const isPests =
-    mainProblem.includes("insects") || mainProblem.includes("spots");
+  const isPests = /insects|pests|spots|powdery/i.test(mainProblem);
+  const hasVisiblePests = /insects|pests/i.test(mainProblem);
 
-  if (isOverwatered) {
+  if (isOverwatered && !hasVisiblePests) {
     return finish(answers, {
-      title: "Overwatering & Root Rot Development",
+      title: "Overwatering risk / possible root stress",
       description:
-        "Your plant's roots are suffocating due to prolonged saturation in waterlogged soil. Houseplant roots require oxygen pockets to breathe and absorb nutrients. When water fills these spaces permanently, anaerobic rot fungi thrive, turning healthy roots mushy and preventing water transport, which ironically makes the plant wilt as if it were dry.",
+        "Your answers suggest excess moisture or impaired drainage. Wet roots can lose access to oxygen and develop rot, but the symptoms alone do not prove an infection. Check the root zone and drainage before intervening.",
       whatToDoToday:
-        "Stop watering immediately. Slide the plant out of its pot. Inspect the roots: if they are dark brown, black, or slimy, trim them back to healthy cream-colored tissue with sterilized scissors. Leave the root ball on newspaper or towels for 24 hours to dry.",
+        "Empty standing water and pause watering while the root zone is wet. If the plant continues to decline, the pot smells sour, or the stem base is soft, gently inspect the roots. Remove only clearly soft, rotten tissue and repot if needed.",
       rescueDays: [
-        "Inspect root system for mushy rot; trim affected roots and wash the pot with soapy water.",
-        "Allow root ball to air dry on newspaper. Prepare clean soil mixed with 30% perlite.",
-        "Repot the plant in a clean pot WITH drainage holes. Use dry, highly aerated soil mix.",
-        "Place the plant in warm, bright indirect light. Do not water it yet.",
-        "Monitor soil moisture. Use a wooden stick to test that the soil remains completely dry.",
-        "If soil is bone dry all the way down, give a tiny sip (1/4 cup) of room-temperature water.",
-        "Set up a strict rule: only water when the top 3 inches of soil feel completely dry.",
+        "Check drainage holes, standing water, soil moisture and the stem base.",
+        "If symptoms worsen or rot is suspected, inspect roots. Keep firm roots intact.",
+        "If rot or poorly draining media is confirmed, repot in clean, species-appropriate mix and a draining pot.",
+        "Keep the plant in stable, species-appropriate light and temperature.",
+        "Check moisture below the surface and compare with yesterday.",
+        "Water only if the root zone has reached the appropriate dryness for this species; drain thoroughly.",
+        "Review new symptoms and adjust moisture checks instead of watering on a fixed schedule.",
       ],
       wateringAdvice:
-        "Ditch the calendar. Always test the soil: stick a finger or wooden chopstick 2-3 inches deep. If it comes out with damp soil, do not water. Always empty the bottom drainage saucer after watering.",
+        "Check moisture below the surface, using a clean wooden stick in deeper pots if useful. Water when the species needs it, then allow excess water to drain. Empty the saucer.",
       lightAdvice:
         "Move to bright, indirect light. Higher light levels increase the rate of photosynthesis, helping the plant process soil moisture much faster.",
       soilPotAdvice:
@@ -174,28 +174,28 @@ export function buildCarePlan(answers: DiagnosisAnswers): CarePlan {
     });
   }
 
-  if (isUnderwatered) {
+  if (isUnderwatered && !isPests) {
     return finish(answers, {
-      title: "Severe Dehydration / Underwatering",
+      title: "Possible Dehydration / Underwatering",
       description:
-        "Your plant is suffering from chronic moisture deprivation. As the soil dries out completely, the plant's internal cell pressure drops, causing leaves to wilt, drop, or develop crisp brown margins. When soil becomes extremely dry, it can become hydrophobic, meaning water runs down the inner sides of the pot without actually soaking the roots.",
+        "Very dry root-zone soil can cause moisture stress, wilting and crisp margins. However, some species naturally tolerate dry soil. Confirm the condition of the roots and the plant's typical needs before rehydrating.",
       whatToDoToday:
-        "Give your plant a deep bottom watering. Place the entire pot in a sink or tub filled with 2-3 inches of room-temperature water and let it soak from below for 45 minutes until the top soil feels damp.",
+        "Confirm that the root zone is dry and the container drains. Rehydrate gradually with room-temperature water. If dry mix repels water, bottom watering in a draining pot may help; remove the pot when the mix is evenly moist and drain thoroughly.",
       rescueDays: [
-        "Perform deep bottom-watering soak for 45 minutes. Drain thoroughly.",
+        "Confirm drainage and rehydrate dry soil gradually; do not leave the pot standing in water.",
         "Move the plant slightly back from hot direct sun to reduce transpiration stress.",
         "Snip off completely crispy or dead leaves at the base using clean shears.",
         "Wipe leaves with a damp cloth to clear dust and improve moisture capture.",
         "Check soil moisture. It should feel cool, moist, and loose now.",
         "If leaves have firmed up, move the plant back to its optimal light source.",
-        "Resume watering deeply from the top whenever the top 2 inches feel dry.",
+        "Resume watering when the root zone reaches the appropriate dryness for your plant species.",
       ],
       wateringAdvice:
         "When you water, saturate the soil completely until water flows freely out of the drainage holes. Avoid giving small, frequent splashes of water, which only wet the top layer and starve lower roots.",
       lightAdvice:
         "Avoid placing a dehydrated plant in scorching, hot direct sun, which accelerates moisture loss.",
       soilPotAdvice:
-        "If your soil mix has compacted and shrunk away from the pot edges, poke holes in it with a chopstick to help water reach the root ball, or repot with organic coco coir.",
+        "If the mix repels water, apply it gradually in several passes. Consider repotting only if the mix or container no longer supports healthy roots.",
       mistakes: [
         "Giving small, shallow sips of water instead of saturating.",
         "Ignoring hydrophobic soil that refuses to absorb water.",
@@ -215,17 +215,17 @@ export function buildCarePlan(answers: DiagnosisAnswers): CarePlan {
     });
   }
 
-  if (isLowHumidity) {
+  if (isLowHumidity && !isPests) {
     return finish(answers, {
-      title: "Low Ambient Humidity & Scorched Margins",
+      title: "Possible Low Humidity or Leaf-Tip Stress",
       description:
-        "Tropical houseplants are native to high-humidity rainforests. Standard indoor air, especially with heaters or air conditioning, is often very dry. Dry air pulls moisture out of leaf tips faster than roots can replace it, so the tips turn brown and crisp.",
+        "This plant may be sensitive to dry air, but brown tips can also reflect inconsistent watering, mineral buildup or root stress. Check those conditions before assuming humidity is the only cause.",
       whatToDoToday:
         "Relocate the plant away from active air conditioning vents, heaters, or drafts. Snip off dry brown leaf tips, leaving a tiny brown margin so you don't cut into healthy green tissue.",
       rescueDays: [
         "Move the plant away from drafty windows, air vents, or heaters.",
         "Group this plant tightly with other houseplants to create a humid microclimate.",
-        "Construct a pebble tray: fill a tray with stones, add water, and place the pot on top.",
+        "Measure room humidity if possible and compare with the needs of your species; keep pots out of standing water.",
         "Trim dry leaf tips with clean scissors, cutting just outside the green leaf tissue.",
         "Wipe leaves with a damp sponge to remove dust and support transpiration.",
         "Verify soil moisture. Low humidity areas dry out soil quicker.",
@@ -256,11 +256,11 @@ export function buildCarePlan(answers: DiagnosisAnswers): CarePlan {
     });
   }
 
-  if (isLowLight) {
+  if (isLowLight && !isPests) {
     return finish(answers, {
-      title: "Light Starvation / Photosynthesis Deficit",
+      title: "Possible insufficient light",
       description:
-        "Your plant is not getting enough light to use the water in the pot. In low light, growth slows or stretches, leaves can yellow, and soil stays wet for a long time. That wet soil is a common path to root rot.",
+        "Low light can contribute to slower growth, yellowing and soil that stays wet. Compare the location with the plant’s species-specific light needs and check other possible causes before moving it.",
       whatToDoToday:
         "Move the plant closer to a window, or to a room with bright indirect light. Wipe dust off the leaves with a damp cloth so they can use the light they get.",
       rescueDays: [
@@ -273,7 +273,7 @@ export function buildCarePlan(answers: DiagnosisAnswers): CarePlan {
         "Consider adding an LED grow light if natural window light is limited.",
       ],
       wateringAdvice:
-        "Because a light-starved plant processes water extremely slowly, reduce watering frequency. Water only when the soil is dry at least halfway down the pot.",
+        "Because a light-starved plant processes water extremely slowly, reduce watering frequency. Check moisture below the surface and water only at the dryness appropriate for the species.",
       lightAdvice:
         "Acclimate the plant gradually. Moving a plant from a dark corner directly into scorching direct sun will sunburn the leaves.",
       soilPotAdvice:
@@ -299,26 +299,26 @@ export function buildCarePlan(answers: DiagnosisAnswers): CarePlan {
 
   if (isPests) {
     return finish(answers, {
-      title: "Pest Colonization or Fungal Pathogen",
+      title: "Possible Pest, Disease or Surface Residue",
       description:
-        "The symptoms match pests such as spider mites, mealybugs, or fungus gnats, or a fungus such as powdery mildew. This quiz cannot see the plant, so confirm with a close look at leaf undersides and the soil surface before treating.",
+        "Spots, residue and visible insects have different causes. Inspect leaf undersides, stems and soil to identify signs before selecting treatment. White mineral residue can resemble a disease.",
       whatToDoToday:
-        "Isolate the plant from your other plants. Wipe the leaves with a mild soapy water solution and look under the leaves for insects, webbing, or powder.",
+        "Separate the plant if pests or infectious disease are suspected. Photograph the affected areas and look for insects, webbing, soft tissue or powder. Do not apply a pesticide or fungicide until the likely cause is identified.",
       rescueDays: [
-        "Quarantine the plant. Wipe all leaves and stems thoroughly with soapy water.",
-        "Spray the entire plant with insecticidal soap or neem oil, especially leaf undersides.",
-        "Dab visible cottony mealybugs directly with a cotton swab dipped in rubbing alcohol.",
-        "Allow topsoil to dry out. Place yellow sticky cards to trap adult gnats.",
-        "Prune and discard heavily infested leaves in the trash.",
-        "Apply a second spray of insecticidal soap to catch newly hatched pests.",
-        "Re-inspect the plant under bright light. Keep it isolated until it is clear.",
+        "Separate the plant from others and inspect it closely.",
+        "Record where spots or insects occur and check whether they spread.",
+        "Check drainage and moisture; correct excess water if present.",
+        "If a pest is confirmed, choose a treatment labeled for that pest and indoor plant and follow its directions.",
+        "Remove clearly dead or severely affected tissue if appropriate; clean tools between plants.",
+        "Recheck symptoms and follow the product label if repeat treatment is indicated.",
+        "Keep the plant separate until signs have resolved and reassess if symptoms persist.",
       ],
       wateringAdvice:
-        "Let the soil dry out more than usual between waterings. Fungus gnats breed in damp, warm topsoil.",
+        "Water according to the species and root-zone moisture. Avoid standing water and keep foliage dry when disease is suspected.",
       lightAdvice:
-        "Place in bright indirect light. Do not put a plant sprayed with oil into hot direct sun.",
+        "Keep light appropriate to the species. Follow any treatment label restrictions on light exposure.",
       soilPotAdvice:
-        "If fungus gnats persist, add a half-inch layer of dry sand to the topsoil to block their breeding cycle, or use mosquito dunks in watering water.",
+        "If adult gnats are present, inspect the mix for excess moisture. Consider a labeled control only after identifying the pest.",
       mistakes: [
         "Leaving infested plants next to healthy ones.",
         "Spraying oil-based pesticides and putting the plant in direct hot sun.",
@@ -339,26 +339,26 @@ export function buildCarePlan(answers: DiagnosisAnswers): CarePlan {
   }
 
   return finish(answers, {
-    title: "Acclimation Stress & Mild Nutrient Deficiency",
+    title: "Uncertain Cause — Check Growing Conditions",
     description:
-      "Nothing in the answers points to a single clear cause. The plant may be adjusting to a draft or seasonal change, or the potting mix may be low on nutrients. This is a starting checklist, not a confirmed disease diagnosis.",
+      "The answers do not establish one likely cause. Check moisture, drainage, light, temperature, recent changes, pests and mineral buildup. This checklist is a starting point, not a confirmed diagnosis.",
     whatToDoToday:
-      "Clean the leaves so they can use the light they get. Check the soil moisture. If it is the growing season and the soil is moist but not wet, a quarter-strength liquid fertilizer is enough.",
+      "Check the root-zone moisture and drainage, inspect both sides of leaves and note recent changes. Avoid extra fertilizer or watering until you identify a plausible cause.",
     rescueDays: [
       "Position the plant in a stable location with bright indirect light and no drafts.",
       "Wipe dust off leaves to boost light capture and plant respiration.",
       "Verify soil moisture using the finger test.",
-      "Apply an organic liquid fertilizer diluted to 1/4 strength only if the soil is already moist.",
+      "Review feeding history; do not add fertilizer to a stressed plant without evidence it needs nutrients.",
       "Rotate the pot 90 degrees to encourage balanced vertical growth.",
       "Inspect stems and leaf joints under a bright light for early pest signs.",
       "Set a weekly reminder to check soil moisture and inspect leaf health.",
     ],
     wateringAdvice:
-      "Water deeply only when the top 2 inches of soil feel dry. Always drain the saucer.",
+      "Check moisture below the surface and water only when appropriate for the species. Drain the saucer.",
     lightAdvice:
       "Aim for several hours of bright, filtered indirect light. Move the plant if the spot is dark by mid-afternoon.",
     soilPotAdvice:
-      "Top-dress the soil with 1-2 inches of worm castings or compost if you want a slow source of nutrients.",
+      "Check drainage and potting mix condition first. Do not add amendments until a specific need is identified.",
     mistakes: [
       "Applying full-strength fertilizer to dry soil.",
       "Moving the plant to different rooms constantly.",
