@@ -185,3 +185,12 @@
 img { max-width: 100%; }
 :where(main, section, article) { min-width: 0; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; scroll-behavior: auto !important; transition-duration: 0.01ms !important; } }
+
+/* ProCare product experience — scoped, lightweight, no third-party UI dependencies. */
+.pc-landing { background: radial-gradient(ellipse at 8% 0%, hsl(var(--accent) / .55), transparent 29rem), hsl(var(--background)); }
+.pc-hero-image { box-shadow: 0 28px 80px -30px hsl(153 48% 18% / .38); isolation: isolate; }
+.pc-report { box-shadow: 0 24px 65px -28px hsl(153 48% 18% / .25); }
+.pc-tool { transition: border-color .18s ease, box-shadow .18s ease; }
+.pc-tool:focus-within, .pc-tool:hover { border-color: hsl(var(--primary) / .45); box-shadow: 0 12px 30px -24px hsl(var(--primary) / .6); }
+.pc-pro-offer, .pc-workspace-hero { background-image: radial-gradient(ellipse at top right, hsl(152 43% 48% / .35), transparent 65%); }
+@media (prefers-reduced-motion: reduce) { .pc-tool, .pc-scenario { transition: none; } }

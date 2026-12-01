@@ -83,3 +83,15 @@ test("isolated Pro workspace and identifier result/error states",async({page},te
   await expect(page.getByRole("alert")).toContainText("Daily identification limit reached");
   expect(calls).toBe(2);
 });
+
+test("interactive care preview changes advice without saving a plan",async({page})=>{
+  await page.goto("/");
+  const report=page.getByRole("article",{name:"Example care plan"});
+  await expect(report.getByRole("heading",{level:3})).toContainText("Overwatering");
+  await page.getByRole("button",{name:"Wilting + dry soil",exact:true}).click();
+  await expect(report.getByRole("heading",{level:3})).toContainText("Dehydration");
+  await expect(page.getByRole("button",{name:"Wilting + dry soil",exact:true})).toHaveAttribute("aria-pressed","true");
+  await expect(report.getByRole("link",{name:"NC State Extension reference"})).toHaveAttribute("href",/plants\.ces\.ncsu\.edu/);
+  expect(await page.evaluate(()=>localStorage.getItem("plantastichaven_care_plan"))).toBeNull();
+  await fit(page);
+});
