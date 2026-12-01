@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import { lookupCatalogPlant } from "@/lib/plantCatalog";
 import { buildCarePlan, CARE_PLAN_STORAGE_KEY, type CarePlan } from "@/lib/diagnosis";
 import { useAuth } from "@/contexts/AuthContext";
 import SpeciesGuidance from "@/components/shared/SpeciesGuidance";
@@ -57,6 +58,8 @@ const POPULAR_PLANTS = [
 
  const Diagnose = () => {
   const { isPro, loading: accessLoading } = useAuth();
+  const [searchParams] = useSearchParams();
+  const requestedPlant = lookupCatalogPlant(searchParams.get("plant") || "");
   const resultHeading = useRef<HTMLHeadingElement>(null);
   const { toast } = useToast();
   const [step, setStep] = useState(1);
@@ -64,7 +67,7 @@ const POPULAR_PLANTS = [
   const [showResults, setShowResults] = useState(false);
 
   const [answers, setAnswers] = useState<QuizAnswers>({
-    plantName: "",
+    plantName: requestedPlant?.scientific_name || requestedPlant?.name || "",
     mainProblem: "",
     lightLevel: "",
     wateringFrequency: "",
@@ -168,7 +171,7 @@ const POPULAR_PLANTS = [
     <div className="min-h-screen flex flex-col bg-background">
       <Navbar />
 
-      <main className="flex-grow pt-24 pb-16">
+      <main id="main-content" className="flex-grow pt-24 pb-16">
         <div className="container mx-auto px-4 max-w-2xl">
           {!showResults && (
             <div className="bg-card border border-border rounded-2xl p-6 md:p-8 shadow-card animate-fade-in-up">

@@ -95,3 +95,15 @@ test("interactive care preview changes advice without saving a plan",async({page
   expect(await page.evaluate(()=>localStorage.getItem("plantastichaven_care_plan"))).toBeNull();
   await fit(page);
 });
+
+test("species library search opens a prefilled assessment",async({page})=>{
+  await page.goto("/guides");
+  await page.getByRole("searchbox",{name:"Find a plant by common or scientific name"}).fill("Monstera deliciosa");
+  await expect(page.getByRole("status").filter({hasText:"1 reference record"})).toBeVisible();
+  const reference=page.getByRole("article",{name:"Selected species care reference"});
+  await expect(reference.getByRole("heading",{name:"Swiss cheese plant"})).toBeVisible();
+  await expect(reference.getByRole("link",{name:"NC State Extension reference"})).toHaveAttribute("href",/plants\.ces\.ncsu\.edu/);
+  await reference.getByRole("link",{name:"Check this plant"}).click();
+  await expect(page.getByRole("textbox",{name:"Plant name"})).toHaveValue("Monstera deliciosa");
+  await fit(page);
+});

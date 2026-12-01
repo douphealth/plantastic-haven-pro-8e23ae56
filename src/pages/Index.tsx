@@ -70,7 +70,7 @@ const Index = () => {
             {[
               { icon: Leaf, title:"Plant rescue", body:"Seven questions, likely causes and what to do next.", href:"/diagnose", label:"Free", action:"Start assessment" },
               { icon: FileText, title:"Printable care guide", body:"Keep your own checklist, notes and care information offline.", href:"/free-pdf", label:"Free", action:"Open PDF preview" },
-              { icon: BookOpen, title:"Care library", body:"Learn about soil, light, watering and common plant issues.", href:"/guides", label:"Free", action:"Read guides" },
+              { icon: BookOpen, title:"Care library", body:"Search the species reference catalog and explore practical care lessons.", href:"/guides", label:"Free", action:"Read guides" },
               { icon: Sprout, title:"My garden", body:"Save plant records and keep notes for your collection on this device.", href:isPro?"/my-garden":"/settings", label:"Pro", action:isPro?"Open garden":"Explore Pro" },
               { icon: CalendarDays, title:"Care calendar", body:"See upcoming care checks and record when you actually water.", href:isPro?"/care-calendar":"/settings", label:"Pro", action:isPro?"Open calendar":"Explore Pro" },
               { icon: Scan, title:"AI plant identifier", body:"Use a photo or description to explore likely species. Confirm the result before relying on it.", href:isPro?"/plant-identifier":"/settings", label:"Pro", action:isPro?"Open identifier":"Explore Pro" },

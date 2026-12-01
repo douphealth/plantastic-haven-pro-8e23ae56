@@ -29,3 +29,12 @@ Production binding and endpoint registration are intentionally not performed by 
 ## Rollback
 
 Disable the new event destination if necessary and restore the previous known-good Worker version/configuration. The optional index does not grant access by itself, and existing Stripe verification remains authoritative. Preserve the D1 records for reconciliation; do not delete or reset the database or change the license signing secret as part of rollback. A Worker rollback does not roll back database writes.
+
+## Price migration to USD 12.99 (new purchases only)
+
+The original USD 7.99 Stripe Price remains in service until the new Price is verified. Stripe Price amounts cannot be edited. Create an active one-time USD 12.99 price on the intended ProCare product in the isolated sandbox first. A new live Price must not be created or activated from an unverified account. Keep existing purchases eligible.
+
+- Run `npm run check:payment-config` to validate the checked-in client/server price contract. This never contacts Stripe.
+- For an actual sandbox price read, securely provide a test-mode restricted key with Prices read permission and the real sandbox price ID in process environment variables `STRIPE_VALIDATION_KEY` and `PROCARE_SANDBOX_PRICE_ID`. Run `npm run check:payment-config -- --stripe-sandbox`. The command rejects live keys, verifies the active one-time USD 12.99 test Price, and creates no charge.
+- After full sandbox checkout, webhook and restore validation, create the new live Price on the verified ProCare product, retain the original Price ID in `LEGACY_PRICE_IDS`, update both `STRIPE_PRICE_ID` and `src/lib/stripe-config.ts` together, and rerun CI. Do not archive the legacy Price or revoke existing licenses as part of the migration.
+- A green static price check is not proof of a real payment, nor a replacement for release approval. Record sandbox checkout/webhook/restore evidence separately.

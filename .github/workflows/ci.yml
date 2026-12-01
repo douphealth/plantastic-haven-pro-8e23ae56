@@ -33,6 +33,9 @@ jobs:
       - name: Unit and regression tests
         run: npm test
 
+      - name: Validate payment price configuration
+        run: npm run check:payment-config
+
       - name: Production build
         run: npm run build
 
