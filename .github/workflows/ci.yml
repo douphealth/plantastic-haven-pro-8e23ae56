@@ -38,7 +38,15 @@ jobs:
 
       - name: Install Chromium for isolated browser tests
         if: github.event_name == 'pull_request'
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install chromium
+
+      - name: Verify Chromium runtime dependencies
+        if: github.event_name == 'pull_request'
+        run: |
+          node --input-type=module -e 'import { chromium } from "@playwright/test"; const b = await chromium.launch(); await b.close();' || {
+            npx playwright install-deps chromium
+            node --input-type=module -e 'import { chromium } from "@playwright/test"; const b = await chromium.launch(); await b.close();'
+          }
 
       - name: Desktop and mobile smoke tests
         if: github.event_name == 'pull_request'
