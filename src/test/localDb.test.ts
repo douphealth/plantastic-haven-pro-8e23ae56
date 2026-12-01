@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { db, exportLocalData, importLocalData, localUserId } from "@/lib/localDb";
+import { db, exportLocalData, importLocalData, inspectLocalBackup, localUserId } from "@/lib/localDb";
 import { saveLicense, clearLicense } from "@/lib/proAccess";
 
 describe("on-device Pro workspace store", () => {
@@ -68,5 +68,33 @@ describe("on-device Pro workspace store", () => {
     const rows = await db.from("user_plants").select("*").eq("user_id", localUserId());
     expect(rows.data.map((row: { nickname: string }) => row.nickname)).toEqual(["Moved"]);
     expect(() => importLocalData({ app: "other" })).toThrow();
+  });
+
+  it("rejects incomplete or malformed backups before replacing any record", async () => {
+    const owner=localUserId();
+    await db.from("user_plants").insert({user_id:owner,nickname:"Keep me"});
+    const existing=exportLocalData();
+    const bad=structuredClone(existing);
+    bad.tables.user_plants[0].photo_url="https://not-a-local-image.example/image.jpg";
+    expect(()=>inspectLocalBackup(bad)).toThrow(/photo/i);
+    expect(()=>importLocalData(bad)).toThrow(/photo/i);
+    expect(exportLocalData().tables.user_plants).toEqual(existing.tables.user_plants);
+    const missing=structuredClone(existing);
+    delete missing.tables.plant_journal_entries;
+    expect(()=>importLocalData(missing)).toThrow(/table/i);
+    expect(exportLocalData().tables.user_plants).toEqual(existing.tables.user_plants);
+  });
+
+  it("reports preview counts and does not restore payment state", async()=>{
+    const owner=localUserId();
+    await db.from("user_plants").insert({user_id:owner,nickname:"Fern"});
+    const backup=exportLocalData();
+    expect(inspectLocalBackup(backup).plants).toBe(1);
+    backup.tables.profile=[{display_name:"Fern owner",subscription_tier:"pro",email:"fake@example.invalid",license:"fake"}];
+    importLocalData(backup);
+    const profile=await db.from("profiles").select("*").eq("user_id",owner).single();
+    expect(profile.data.subscription_tier).toBe("free");
+    expect(profile.data.email).toBeNull();
+    expect(profile.data.license).toBeUndefined();
   });
 });

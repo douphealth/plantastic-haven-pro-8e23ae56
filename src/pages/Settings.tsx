@@ -9,7 +9,7 @@ import AppLayout from "@/components/shared/AppLayout";
 import { Crown, Check, Loader2, ExternalLink, Download, Upload, Mail, Shield } from "lucide-react";
 import { REMINDER_PREFERENCE_KEY } from "@/lib/reminders";
 import { emailProblem, requestRestore, startCheckout } from "@/lib/proAccess";
-import { exportLocalData, importLocalData } from "@/lib/localDb";
+import { exportLocalData, importLocalData, inspectLocalBackup, MAX_BACKUP_BYTES } from "@/lib/localDb";
 
 const PRO_FEATURES = [
   "Personal plant dashboard",
@@ -33,6 +33,9 @@ const Settings = () => {
   const [restoreSent, setRestoreSent] = useState(false);
   const [rechecking, setRechecking] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
+  const [pendingBackup, setPendingBackup] = useState<{data:unknown; filename:string; summary:ReturnType<typeof inspectLocalBackup>} | null>(null);
+  const [backupBusy, setBackupBusy] = useState(false);
+  const [restoreConfirmed, setRestoreConfirmed] = useState(false);
   const checkoutEmailInput = useRef<HTMLInputElement>(null);
   const restoreEmailInput = useRef<HTMLInputElement>(null);
 
@@ -46,7 +49,7 @@ const Settings = () => {
     return () => window.removeEventListener("pageshow", onPageShow);
   }, []);
   const [remindersOn, setRemindersOn] = useState(
-    () => localStorage.getItem(REMINDER_PREFERENCE_KEY) === "on"
+    () => {try {return localStorage.getItem(REMINDER_PREFERENCE_KEY) === "on";} catch {return false;}}
   );
 
   useEffect(() => {
@@ -136,18 +139,34 @@ const Settings = () => {
   };
 
   const restoreBackup = async (file?: File) => {
-    if (!file) return;
+    if (!file || backupBusy) return;
+    setPendingBackup(null);
+    setRestoreConfirmed(false);
+    setBackupBusy(true);
     try {
-      const count = importLocalData(JSON.parse(await file.text()));
-      toast({ title: "Backup restored", description: `${count} saved items were loaded into this browser.` });
+      if (file.size > MAX_BACKUP_BYTES) throw new Error("Choose a backup smaller than 12 MB.");
+      const data: unknown = JSON.parse(await file.text());
+      const summary = inspectLocalBackup(data);
+      setPendingBackup({data,filename:file.name,summary});
     } catch (error) {
-      toast({
-        title: "Backup not restored",
-        description: error instanceof Error ? error.message : "That file could not be read.",
-        variant: "destructive",
-      });
+      toast({title:"Backup not loaded",description:error instanceof Error?error.message:"That file could not be read.",variant:"destructive"});
+    } finally {
+      setBackupBusy(false);
+      if (fileInput.current) fileInput.current.value = "";
     }
-    if (fileInput.current) fileInput.current.value = "";
+  };
+
+  const applyBackup = () => {
+    if (!pendingBackup || !restoreConfirmed || backupBusy) return;
+    setBackupBusy(true);
+    try {
+      const count = importLocalData(pendingBackup.data);
+      setPendingBackup(null);
+      setRestoreConfirmed(false);
+      toast({title:"Backup restored",description:`${count} saved items were loaded into this browser.`});
+    } catch(error) {
+      toast({title:"Backup not restored",description:error instanceof Error?error.message:"Could not restore the file.",variant:"destructive"});
+    } finally {setBackupBusy(false);}
   };
 
   const enableReminders = async () => {
@@ -355,7 +374,7 @@ const Settings = () => {
             <Button type="button" variant="outline" onClick={backup} className="rounded-xl">
               <Download className="w-4 h-4 mr-2" /> Download backup
             </Button>
-            <Button type="button" variant="outline" onClick={() => fileInput.current?.click()} className="rounded-xl">
+            <Button type="button" variant="outline" onClick={() => fileInput.current?.click()} disabled={backupBusy} className="rounded-xl">
               <Upload className="w-4 h-4 mr-2" /> Load a backup
             </Button>
             <input
@@ -366,6 +385,15 @@ const Settings = () => {
               onChange={(event) => void restoreBackup(event.target.files?.[0])}
             />
           </div>
+          {pendingBackup && <section aria-label="Backup preview" className="rounded-xl border border-border bg-muted/40 p-4 space-y-3">
+            <h3 className="font-heading font-semibold text-lg">Review backup before restoring</h3>
+            <p className="text-sm break-words">{pendingBackup.filename}</p>
+            <p className="text-sm">{pendingBackup.summary.plants} plants · {pendingBackup.summary.journalEntries} journal entries · {pendingBackup.summary.lessons} lesson records</p>
+            <p className="text-sm text-muted-foreground">Restoring replaces the current garden, journal, saved Pro lesson records and profile on this device. Download your current backup first. Your payment license and free care plan are not imported.</p>
+            <Button type="button" variant="outline" onClick={backup}><Download/> Download current backup</Button>
+            <label className="flex items-start gap-3 text-sm"><input type="checkbox" className="mt-1 h-4 w-4 shrink-0" checked={restoreConfirmed} onChange={event=>setRestoreConfirmed(event.target.checked)}/>I understand that this replaces my existing saved records.</label>
+            <div className="flex flex-wrap gap-2"><Button type="button" disabled={!restoreConfirmed||backupBusy} onClick={applyBackup}>Replace saved records</Button><Button type="button" variant="outline" onClick={()=>{setPendingBackup(null);setRestoreConfirmed(false)}}>Cancel</Button></div>
+          </section>}
         </div>
 
         <div className="bg-card rounded-2xl p-6 shadow-card border border-border space-y-3">
