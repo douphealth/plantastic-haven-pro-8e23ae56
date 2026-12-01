@@ -1,7 +1,8 @@
 // procare.plantastichaven.com — static app + payment/identifier API in one Worker.
-// Stripe is the only system of record for Pro. No database, no third-party auth.
+// Stripe is the entitlement authority. Optional D1 indexes verified purchases.
 import { decideEntitlement, sessionEmail, chargeOf, type SessionLike } from "./entitlement";
 import { signToken, verifyToken } from "./tokens";
+import { indexedSessions, recordPurchase, verifiedCheckoutEvent, type PurchaseDb } from "./purchaseLedger";
 
 type Fetcher = { fetch: (request: Request) => Promise<Response> };
 type Ai = { run: (model: string, input: unknown) => Promise<any> };
@@ -11,6 +12,9 @@ export interface Env {
   AI?: Ai;
   STRIPE_SECRET_KEY: string;
   LICENSE_SECRET: string;
+  PURCHASE_DB?: PurchaseDb;
+  PURCHASE_INDEX_SECRET?: string;
+  STRIPE_WEBHOOK_SECRET?: string;
   BREVO_API_KEY?: string;
   STRIPE_PRICE_ID: string;
   LEGACY_PRICE_IDS?: string;
@@ -109,23 +113,67 @@ function normalizeEmail(value: unknown): string | null {
   return email.length <= 254 && EMAIL_RE.test(email) ? email : null;
 }
 
-// Paid Pro sessions for an email (checks the exact and lowercase spellings Stripe may hold).
+// A failed optional index must not block existing purchases or Stripe verification.
+async function indexBestEffort(env: Env, session: SessionLike, email: string) {
+  if (!env.PURCHASE_DB || !env.PURCHASE_INDEX_SECRET) return;
+  try {
+    await recordPurchase(env.PURCHASE_DB, session.id, email, env.PURCHASE_INDEX_SECRET);
+  } catch {
+    console.error("purchase index write failed");
+  }
+}
+
+// D1 accelerates recovery but never grants Pro without re-reading Stripe.
+// The Stripe search remains available for legacy purchases and index failures.
 async function findPaidSession(env: Env, email: string): Promise<SessionLike | null> {
   const seen = new Set<string>();
-  for (const candidate of new Set([email, email.toLowerCase()])) {
-    const list = await stripe(env, "GET", "/checkout/sessions", {
-      "customer_details[email]": candidate,
-      status: "complete",
-      limit: 20,
-    });
-    for (const summary of list.data || []) {
-      if (seen.has(summary.id) || summary.payment_status !== "paid") continue;
-      seen.add(summary.id);
-      const session = await loadSession(env, summary.id);
-      if ((await evaluate(env, session)).granted) return session;
+  const matchesPurchase = async (id: string): Promise<SessionLike | null> => {
+    if (seen.has(id)) return null;
+    seen.add(id);
+    try {
+      const session = await loadSession(env, id);
+      const result = await evaluate(env, session);
+      if (!result.granted || result.email !== email) return null;
+      await indexBestEffort(env, session, email);
+      return session;
+    } catch (error) {
+      if (error instanceof StripeError && error.status === 404) return null;
+      throw error;
+    }
+  };
+  if (env.PURCHASE_DB && env.PURCHASE_INDEX_SECRET) {
+    let ids: string[] = [];
+    try {
+      ids = await indexedSessions(env.PURCHASE_DB, email, env.PURCHASE_INDEX_SECRET);
+    } catch {
+      console.error("purchase index read failed");
+    }
+    for (const id of ids) {
+      const session = await matchesPurchase(id);
+      if (session) return session;
     }
   }
-  return null;
+  let cursor: string | undefined;
+  for (let page = 0; page < 5; page++) {
+    const list = await stripe(env, "GET", "/checkout/sessions", {
+      "customer_details[email]": email,
+      status: "complete",
+      limit: 100,
+      starting_after: cursor,
+    });
+    const rows = Array.isArray(list.data) ? list.data : [];
+    for (const summary of rows) {
+      if (summary.payment_status !== "paid" || typeof summary.id !== "string") continue;
+      const session = await matchesPurchase(summary.id);
+      if (session) return session;
+    }
+    if (!list.has_more) return null;
+    const next = rows[rows.length - 1]?.id;
+    if (typeof next !== "string" || next === cursor) break;
+    cursor = next;
+  }
+  // Fail safely rather than allowing a second payment after an incomplete lookup.
+  throw new StripeError(503, "Purchase history could not be checked completely. Please try again later.");
 }
 
 async function issueLicense(env: Env, session: SessionLike, email: string) {
@@ -217,6 +265,8 @@ async function verify(request: Request, env: Env) {
   }
   const result = await evaluate(env, session);
   if (!result.granted) return json({ isPro: false, reason: result.reason });
+  if (!normalizeEmail(result.email)) return fail("The checkout email could not be verified.", 409);
+  await indexBestEffort(env, session, result.email);
   return json({ isPro: true, email: result.email, license: await issueLicense(env, session, result.email) });
 }
 
@@ -251,7 +301,43 @@ async function restoreConfirm(request: Request, env: Env) {
   const session = await loadSession(env, token.sid);
   const result = await evaluate(env, session);
   if (!result.granted) return json({ isPro: false, reason: result.reason });
+  if (result.email !== token.email || !normalizeEmail(result.email)) {
+    return json({ isPro: false, reason: "email_mismatch" });
+  }
+  await indexBestEffort(env, session, result.email);
   return json({ isPro: true, email: token.email, license: await issueLicense(env, session, token.email) });
+}
+
+// ---------- signed Stripe webhook (no browser redirect required) ----------
+
+async function stripeWebhook(request: Request, env: Env) {
+  if (request.method !== "POST") return fail("Method not allowed", 405);
+  if (!env.PURCHASE_DB || !env.PURCHASE_INDEX_SECRET || !env.STRIPE_WEBHOOK_SECRET) {
+    return fail("Purchase webhook is not configured", 503);
+  }
+  if (!request.headers.get("stripe-signature")) return fail("Invalid webhook signature", 400);
+  if (Number(request.headers.get("content-length") || "0") > 262144) return fail("Request too large", 413);
+  const raw = await request.text();
+  if (new TextEncoder().encode(raw).byteLength > 262144) return fail("Request too large", 413);
+  const event = await verifiedCheckoutEvent(raw, request.headers.get("stripe-signature"), env.STRIPE_WEBHOOK_SECRET);
+  if (!event) return fail("Invalid webhook signature or payload", 400);
+  if (event === "ignored") return json({ received: true });
+  const mode = /^(?:sk|rk)_(live|test)_/.exec(env.STRIPE_SECRET_KEY)?.[1];
+  if (!mode) return fail("Payment mode is not configured", 503);
+  if ((mode === "live") !== event.livemode) return fail("Webhook mode mismatch", 400);
+  // Re-fetch trusted Stripe data; never grant access from event fields alone.
+  const session = await loadSession(env, event.sessionId);
+  const result = await evaluate(env, session);
+  if (!result.granted) {
+    // A completed session may still be unpaid; wait for async_payment_succeeded.
+    // A paid session missing its charge can be a transient upstream state.
+    if (result.reason === "missing_charge") return fail("Payment details not available yet", 503);
+    return json({ received: true });
+  }
+  if (!normalizeEmail(result.email)) return fail("Verified payment email unavailable", 503);
+  // Unlike the redirect path, failure must return non-2xx so Stripe retries.
+  await recordPurchase(env.PURCHASE_DB, session.id, result.email, env.PURCHASE_INDEX_SECRET);
+  return json({ received: true });
 }
 
 // ---------- AI identifier (Workers AI) ----------
@@ -417,6 +503,7 @@ async function lead(request: Request, env: Env) {
 
 const ROUTES: Record<string, (request: Request, env: Env) => Promise<Response>> = {
   "/api/checkout": checkout,
+  "/api/stripe/webhook": stripeWebhook,
   "/api/verify": verify,
   "/api/entitlement": entitlement,
   "/api/restore": restore,
