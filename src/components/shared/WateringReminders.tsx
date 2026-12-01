@@ -52,13 +52,13 @@ const WateringReminders = ({ plants }: { plants: ReminderPlant[] }) => {
           </p>
           <ul className="mt-3 space-y-2">
             {due.map((plant) => (
-              <li key={plant.id} className="flex items-center justify-between gap-3 text-sm">
-                <Link to={`/plant/${plant.id}`} className="font-medium text-foreground hover:text-primary">
+              <li key={plant.id} className="flex flex-wrap items-center justify-between gap-3 text-sm">
+                <Link to={`/plant/${plant.id}`} className="font-medium text-foreground hover:text-primary break-words">
                   {plant.nickname}
                 </Link>
                 <span className="text-xs text-muted-foreground inline-flex items-center gap-1">
                   <Droplets className="w-3.5 h-3.5" />
-                  {plant.next_water_date ? `${daysOverdue(plant.next_water_date)}d overdue` : "Due"}
+                  {plant.next_water_date ? daysOverdue(plant.next_water_date)>0?`${daysOverdue(plant.next_water_date)}d overdue`:"Check due" : "Due"}
                 </span>
               </li>
             ))}

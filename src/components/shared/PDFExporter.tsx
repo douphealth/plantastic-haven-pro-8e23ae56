@@ -14,6 +14,7 @@ export interface PDFPlantData {
   room?: string | null;
   health_score?: number | null;
   last_watered?: string | null;
+  last_checked?: string | null;
   next_water_date?: string | null;
   notes?: string | null;
   difficulty?: string | null;
@@ -59,6 +60,7 @@ const PDFExporter=({plant,journalEntries=[],triggerText="Print care guide",varia
               ["Location",[plant.location,plant.room].filter(Boolean).join(" · ")||"Not recorded"],
               ["Your health observation",healthLabel(plant.health_score)],
               ["Last recorded watering",displayDate(plant.last_watered)],
+              ["Last moisture check",displayDate(plant.last_checked)],
               ["Next moisture check",displayDate(plant.next_water_date)]
             ].map(([label,value])=><div key={label}><dt style={{fontSize:11,color:"#526458"}}>{label}</dt><dd style={{fontWeight:600,margin:0}}>{value}</dd></div>)}
           </dl>

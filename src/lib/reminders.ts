@@ -38,9 +38,9 @@ export function localDayKey(now = new Date()): string {
 
 export function reminderBody(plants: ReminderPlant[]): string {
   const names = plants.map((plant) => plant.nickname).filter(Boolean);
-  if (names.length === 0) return "A plant is due for water.";
-  if (names.length === 1) return `${names[0]} is due for water.`;
-  return `${names.slice(0, 3).join(", ")}${names.length > 3 ? ` and ${names.length - 3} more` : ""} are due for water.`;
+  if (names.length === 0) return "A plant is due for a moisture check.";
+  if (names.length === 1) return `${names[0]} is due for a moisture check.`;
+  return `${names.slice(0, 3).join(", ")}${names.length > 3 ? ` and ${names.length - 3} more` : ""} are due for a moisture check.`;
 }
 
 export function plantsToNotify(
