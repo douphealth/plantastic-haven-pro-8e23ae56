@@ -1,0 +1,108 @@
+name: ProCare guarded production release
+on:
+  push:
+    branches: [release/procare-20261201]
+permissions:
+  contents: read
+concurrency:
+  group: procare-production-release
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 6b053326e984a461526b4d7aac6b652ac76714d4
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Build approved main
+        run: |
+          npm ci
+          npm run lint
+          npm test
+          npm run check:payment-config
+          npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: procare-approved-production-build
+          path: dist/
+          retention-days: 7
+      - name: Guarded deployment and rollback on failed validation
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN || secrets.CF_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: 5dc0401c38d9de0c6947fee40a210937
+          CI: true
+          WRANGLER_SEND_METRICS: false
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::No Cloudflare deployment token configured in repository secrets. Production unchanged."
+            exit 1
+          fi
+          cat > /tmp/procare-release.mjs <<'EOF'
+          import { execFileSync } from 'node:child_process';
+          import { readFileSync } from 'node:fs';
+          const old='c73dba08-cb96-4938-8193-556a2ca405fc';
+          const tag='procare-20261201-6b053326';
+          const endpoint='https://api.cloudflare.com/client/v4/accounts/'+process.env.CLOUDFLARE_ACCOUNT_ID+'/workers/scripts/plantastic-procare-selfhosted-proxy';
+          const expectedPrice='price_1TJZHkGCqwm95OGXjymU2Vuw';
+          const requiredSecrets=['STRIPE_SECRET_KEY','LICENSE_SECRET','BREVO_API_KEY'];
+          async function api(path,body){
+            const response=await fetch(endpoint+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+process.env.CLOUDFLARE_API_TOKEN,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});
+            const data=await response.json();
+            if(!response.ok||!data.success)throw new Error('Cloudflare request failed: '+path+' HTTP '+response.status);
+            return data.result;
+          }
+          function checkBindings(bindings){
+            if(!Array.isArray(bindings))throw new Error('Cannot verify bindings');
+            for(const name of requiredSecrets)if(!bindings.some(b=>b.name===name&&['secret_text','inherit'].includes(b.type)))throw new Error('Required secret missing: '+name);
+            if(!bindings.some(b=>b.name==='STRIPE_PRICE_ID'&&b.type==='plain_text'&&b.text===expectedPrice))throw new Error('Existing Stripe price changed or cannot be verified');
+            if(!bindings.some(b=>b.name==='AI'&&b.type==='ai')||!bindings.some(b=>b.name==='ASSETS'&&b.type==='assets'))throw new Error('Required Worker bindings missing');
+          }
+          async function active(){
+            const d=await api('/deployments');
+            const v=d.deployments?.[0]?.versions;
+            if(v?.length!==1||v[0].percentage!==100)throw new Error('Unexpected production traffic split');
+            return v[0].version_id;
+          }
+          function wrangler(...args){return execFileSync('npx',['--yes','wrangler@4.169.1',...args],{stdio:'inherit',env:process.env})}
+          if(await active()!==old)throw new Error('Production changed; refusing to overwrite.');
+          checkBindings((await api('/settings')).bindings);
+          wrangler('versions','upload','--dry-run','--keep-vars','--strict','--tag',tag);
+          wrangler('versions','upload','--keep-vars','--strict','--tag',tag,'--message','Approved ProCare main 6b053326; retain current payment configuration');
+          const versions=await api('/versions');
+          const candidates=Array.isArray(versions)?versions:versions.items||versions.versions||[];
+          const candidate=candidates.find(v=>v.annotations?.['workers/tag']===tag);
+          if(!candidate?.id)throw new Error('Uploaded version could not be identified safely');
+          const detail=await api('/versions/'+candidate.id);
+          checkBindings(detail.resources?.bindings||detail.bindings);
+          if(await active()!==old)throw new Error('Production changed while building; no promotion');
+          const change=async id=>api('/deployments',{strategy:'percentage',versions:[{version_id:id,percentage:100}],annotations:{'workers/message':'ProCare guarded release: '+id}});
+          await change(candidate.id);
+          try {
+            const expected=readFileSync('dist/index.html','utf8').match(/src="([^"]*\/assets\/[^"]+\.js)"/)?.[1];
+            if(!expected)throw new Error('No built JavaScript asset found');
+            const origin='https://procare.plantastichaven.com';
+            let verified=false;
+            for(let i=0;i<8;i++){
+              const response=await fetch(origin+'/?release_check='+Date.now(),{headers:{'Cache-Control':'no-cache'}});
+              const html=await response.text();
+              if(response.ok&&html.includes(expected)){
+                const js=await fetch(new URL(expected,origin));
+                const guides=await fetch(origin+'/guides?release_check='+Date.now());
+                if(js.ok&&guides.ok&&await active()===candidate.id){verified=true;break;}
+              }
+              await new Promise(r=>setTimeout(r,5000));
+            }
+            if(!verified)throw new Error('Live release asset verification failed');
+            console.log('Verified live ProCare deployment '+candidate.id+'; previous version '+old+' retained for rollback.');
+          }catch(e){
+            if(await active()===candidate.id){await change(old);console.error('Live validation failed; previous version restored.')}
+            throw e;
+          }
+          EOF
+          node /tmp/procare-release.mjs
