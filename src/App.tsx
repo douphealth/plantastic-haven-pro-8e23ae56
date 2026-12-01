@@ -6,6 +6,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/contexts/AuthContext";
 import PremiumRoute from "@/components/shared/PremiumRoute";
+import { pageMetadata, canonicalFor } from "@/lib/pageMetadata";
 const Index = lazy(() => import("./pages/Index"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const Diagnose = lazy(() => import("./pages/Diagnose"));
@@ -25,36 +26,29 @@ const EmailSequences = lazy(() => import("./pages/EmailSequences"));
 const Privacy = lazy(() => import("./pages/Privacy"));
 const Terms = lazy(() => import("./pages/Terms"));
 
-const PAGE_TITLES: Record<string, string> = {
-  "/": "Free plant care tools",
-  "/diagnose": "Plant problem checklist",
-  "/care-plan": "Care plan",
-  "/free-pdf": "Care plan PDF",
-  "/guides": "Plant care guides",
-  "/plant-guides": "Plant care guides",
-  "/restore": "Restore Pro",
-  "/settings": "Settings",
-  "/payment-success": "Payment",
-  "/dashboard": "Dashboard",
-  "/my-garden": "My garden",
-  "/care-calendar": "Care calendar",
-  "/plant-identifier": "Plant identifier",
-  "/community": "Community",
-  "/email-sequences": "Care lessons",
-  "/privacy": "Privacy",
-  "/terms": "Terms",
-};
-
-const DocumentTitle = () => {
-  const { pathname } = useLocation();
-
-  useEffect(() => {
-    const known = PAGE_TITLES[pathname];
-    const title = known || (pathname.startsWith("/plant/") ? "Plant" : "Page not found");
-    document.title = `${title} · PlantasticHaven Pro`;
-  }, [pathname]);
-
-  return null;
+const DocumentTitle=()=>{
+ const {pathname}=useLocation();
+ useEffect(()=>{
+  const meta=pageMetadata(pathname),canonical=canonicalFor(pathname,meta);
+  const title=meta.title+" | PlantasticHaven ProCare";
+  document.title=title;
+  function setMeta(attr:"name"|"property",name:string,value:string|null){
+   const existing=document.head.querySelector(`meta[${attr}="${name}"]`);
+   if(value===null){existing?.remove();return;}
+   const node=existing||document.createElement("meta");
+   node.setAttribute(attr,name);node.setAttribute("content",value);
+   if(!existing)document.head.appendChild(node);
+  }
+  setMeta("name","description",meta.description);
+  setMeta("name","robots",meta.index?null:"noindex, nofollow");
+  setMeta("property","og:title",title);setMeta("property","og:description",meta.description);
+  setMeta("property","og:url",canonical);
+  setMeta("name","twitter:title",title);setMeta("name","twitter:description",meta.description);
+  const existing=document.head.querySelector('link[rel="canonical"]');
+  if(canonical){const link=existing||document.createElement("link");link.setAttribute("rel","canonical");link.setAttribute("href",canonical);if(!existing)document.head.appendChild(link);}
+  else existing?.remove();
+ },[pathname]);
+ return null;
 };
 
 const queryClient = new QueryClient();

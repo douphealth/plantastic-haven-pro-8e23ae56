@@ -6,3 +6,59 @@
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: SAMEORIGIN
   Permissions-Policy: camera=(self), microphone=(), geolocation=()
+
+# Personal and purchase routes are not search landing pages.
+/settings
+  X-Robots-Tag: noindex, nofollow
+
+/care-plan
+  X-Robots-Tag: noindex, nofollow
+
+/restore
+  X-Robots-Tag: noindex, nofollow
+
+/payment-success
+  X-Robots-Tag: noindex, nofollow
+
+/dashboard
+  X-Robots-Tag: noindex, nofollow
+
+/my-garden
+  X-Robots-Tag: noindex, nofollow
+
+/care-calendar
+  X-Robots-Tag: noindex, nofollow
+
+/plant-identifier
+  X-Robots-Tag: noindex, nofollow
+
+/community
+  X-Robots-Tag: noindex, nofollow
+
+/email-sequences
+  X-Robots-Tag: noindex, nofollow
+
+/login
+  X-Robots-Tag: noindex, nofollow
+
+/register
+  X-Robots-Tag: noindex, nofollow
+
+/forgot-password
+  X-Robots-Tag: noindex, nofollow
+
+/reset-password
+  X-Robots-Tag: noindex, nofollow
+
+/plant/*
+  X-Robots-Tag: noindex, nofollow
+
+/restore
+  ! Referrer-Policy
+  Referrer-Policy: no-referrer
+  Cache-Control: no-store
+
+/payment-success
+  ! Referrer-Policy
+  Referrer-Policy: no-referrer
+  Cache-Control: no-store

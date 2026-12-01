@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import AppLayout from "@/components/shared/AppLayout";
 import { Crown, Check, Loader2, ExternalLink, Download, Upload, Mail, Shield } from "lucide-react";
+import { STRIPE_CONFIG } from "@/lib/stripe-config";
 import { REMINDER_PREFERENCE_KEY } from "@/lib/reminders";
 import { emailProblem, requestRestore, startCheckout } from "@/lib/proAccess";
 import { exportLocalData, importLocalData, inspectLocalBackup, MAX_BACKUP_BYTES } from "@/lib/localDb";
@@ -14,7 +15,7 @@ import { exportLocalData, importLocalData, inspectLocalBackup, MAX_BACKUP_BYTES 
 const PRO_FEATURES = [
   "Personal plant dashboard",
   "Saved garden and plant records",
-  "Care calendar and watering schedule",
+  "Care calendar and moisture check reminders",
   "AI plant identifier",
   "Plant health tracking and journal",
   "Saved progress through the care lessons",
@@ -208,7 +209,7 @@ const Settings = () => {
   ) : (
     <form onSubmit={handleRestore} noValidate className="space-y-2">
       <Label htmlFor="restore-email">Already bought Pro? Restore it on this device</Label>
-      <div className="flex gap-2">
+      <div className="flex flex-col sm:flex-row gap-2">
         <Input
           ref={restoreEmailInput}
           id="restore-email"
@@ -259,8 +260,8 @@ const Settings = () => {
                     <Crown className="w-5 h-5 text-primary-foreground" />
                   </div>
                   <div>
-                    <div className="font-heading font-bold text-card-foreground">Pro lifetime access</div>
-                    <div className="text-xs text-muted-foreground">Stripe payment verified · {email}</div>
+                    <div className="font-heading font-bold text-card-foreground">Pro access</div>
+                    <div className="text-xs text-muted-foreground">Saved purchase access · {email}</div>
                   </div>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -301,8 +302,8 @@ const Settings = () => {
                 </div>
                 <h3 className="font-heading text-2xl font-bold mb-1">PlantasticHaven Pro</h3>
                 <div className="mb-4">
-                  <span className="text-3xl font-bold">$7.99</span>
-                  <span className="text-primary-foreground/70 text-sm ml-1">one-time · lifetime access</span>
+                  <span className="text-3xl font-bold">{STRIPE_CONFIG.pro.price}</span>
+                  <span className="text-primary-foreground/70 text-sm ml-1">one-time · no subscription</span>
                 </div>
                 <ul className="space-y-2 mb-5">
                   {PRO_FEATURES.map((feature) => (
@@ -349,14 +350,15 @@ const Settings = () => {
                     </>
                   ) : (
                     <>
-                      Unlock Pro — $7.99
+                      Unlock Pro — {STRIPE_CONFIG.pro.price}
                       <ExternalLink className="w-4 h-4 ml-2" />
                     </>
                   )}
                 </Button>
-                <p className="text-center text-xs text-primary-foreground/60 mt-3">
+                <p className="text-center text-xs text-primary-foreground/90 mt-3">
                   Secure Stripe Checkout. One payment. No subscription. No password to remember.
                 </p>
+                <p className="mt-3 text-xs leading-relaxed text-primary-foreground/90">Pro features are available while the service operates; garden data remains on this device. Review our <Link to="/terms" className="underline">Terms</Link> and <Link to="/privacy" className="underline">Privacy Policy</Link> before purchasing.</p>
               </form>
 
               {restoreForm}
@@ -397,7 +399,7 @@ const Settings = () => {
         </div>
 
         <div className="bg-card rounded-2xl p-6 shadow-card border border-border space-y-3">
-          <h2 className="font-heading text-xl font-semibold text-card-foreground">Watering reminders</h2>
+          <h2 className="font-heading text-xl font-semibold text-card-foreground">Moisture check reminders</h2>
           <p className="text-sm text-muted-foreground">
             Overdue plants are listed in the app whenever you open the dashboard or care calendar.
             A browser notification is optional and only appears while this site is open in this browser,

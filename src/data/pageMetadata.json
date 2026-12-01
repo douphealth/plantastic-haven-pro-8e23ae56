@@ -1,0 +1,108 @@
+{
+  "/": {
+    "title": "Free Plant Care Tools & Rescue Plans",
+    "description": "Get a free seven-question plant assessment, seven-day rescue checklist and printable care guide. Optional Pro garden, calendar and plant identifier.",
+    "index": true
+  },
+  "/diagnose": {
+    "title": "Free Houseplant Problem Checker",
+    "description": "Answer seven questions about yellow leaves, wilting, soil moisture, light and drainage. Explore likely causes and receive a free plant rescue checklist.",
+    "index": true
+  },
+  "/free-pdf": {
+    "title": "Free Printable Plant Care Guide & Rescue Checklist",
+    "description": "Create a printable seven-day plant rescue report with a customizable design, notes and four-week observation tracker.",
+    "index": true
+  },
+  "/guides": {
+    "title": "Houseplant Care Guides",
+    "description": "Learn about indoor plant watering, soil, light, humidity, nutrition and common pests with practical plant care guides.",
+    "index": true
+  },
+  "/plant-guides": {
+    "title": "Houseplant Care Guides",
+    "description": "Explore practical indoor plant care guides.",
+    "index": true,
+    "canonical": "/guides"
+  },
+  "/privacy": {
+    "title": "Privacy",
+    "description": "How PlantasticHaven ProCare handles local garden data, checkout and identification requests.",
+    "index": true
+  },
+  "/terms": {
+    "title": "Terms of Use",
+    "description": "Understand the free tools and the one-time Pro purchase, data storage and limits of plant guidance.",
+    "index": true
+  },
+  "/settings": {
+    "title": "Pro Access & Settings",
+    "description": "Manage Pro access, backups and local notification preferences.",
+    "index": false
+  },
+  "/care-plan": {
+    "title": "Your Plant Care Plan",
+    "description": "Review your saved rescue checklist.",
+    "index": false
+  },
+  "/restore": {
+    "title": "Restore Pro",
+    "description": "Restore your existing Pro purchase.",
+    "index": false
+  },
+  "/payment-success": {
+    "title": "Payment Status",
+    "description": "Check your purchase status.",
+    "index": false
+  },
+  "/dashboard": {
+    "title": "Pro Dashboard",
+    "description": "Your personal plant care workspace.",
+    "index": false
+  },
+  "/my-garden": {
+    "title": "My Garden",
+    "description": "Your saved garden records.",
+    "index": false
+  },
+  "/care-calendar": {
+    "title": "Care Calendar",
+    "description": "Your personal moisture checks and care schedule.",
+    "index": false
+  },
+  "/plant-identifier": {
+    "title": "Plant Identifier",
+    "description": "Your Pro plant identification workspace.",
+    "index": false
+  },
+  "/community": {
+    "title": "Community",
+    "description": "PlantasticHaven Pro community resources.",
+    "index": false
+  },
+  "/email-sequences": {
+    "title": "Care Lessons",
+    "description": "Your plant care lesson progress.",
+    "index": false
+  },
+  "/login": {
+    "title": "Restore Pro",
+    "description": "Restore Pro access.",
+    "index": false
+  },
+  "/register": {
+    "title": "Pro Access",
+    "description": "Manage Pro access.",
+    "index": false
+  },
+  "/forgot-password": {
+    "title": "Restore Pro",
+    "description": "Restore Pro access.",
+    "index": false
+  },
+  "/reset-password": {
+    "title": "Restore Pro",
+    "description": "Restore Pro access.",
+    "index": false
+  }
+}

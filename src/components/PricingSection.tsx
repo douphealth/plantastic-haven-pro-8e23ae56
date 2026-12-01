@@ -15,7 +15,7 @@ const freeTier = [
 const proTier = [
   "Personal plant dashboard",
   "Saved garden and plant records",
-  "Care calendar and watering schedule",
+  "Care calendar and moisture check reminders",
   "AI plant identifier",
   "Plant health tracking and journal",
   "Saved progress through the care lessons",
@@ -107,9 +107,10 @@ const PricingSection = () => {
             >
               <Link to={proCtaHref}>{isPro ? "Open Pro workspace" : `Unlock Pro — ${STRIPE_CONFIG.pro.price}`}</Link>
             </Button>
-            <p className="text-center text-xs text-primary-foreground/60 mt-3">
+            <p className="text-center text-xs text-primary-foreground/90 mt-3">
               Secure Stripe Checkout. One payment. No subscription.
             </p>
+            <p className="text-center text-xs text-primary-foreground/90 mt-2">See <Link to="/terms" className="underline">Terms</Link> for service availability and usage limits.</p>
           </div>
         </div>
       </div>
