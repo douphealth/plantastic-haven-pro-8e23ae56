@@ -16,6 +16,15 @@
     "run_worker_first": ["/api/*"]
   },
   "ai": { "binding": "AI" },
+  // Purchase index (see docs/purchase-ledger-rollout.md). Never grants Pro by itself.
+  "d1_databases": [
+    {
+      "binding": "PURCHASE_DB",
+      "database_name": "procare-purchases",
+      "database_id": "476ef490-2d20-4fb7-a152-49925d982b27",
+      "migrations_dir": "migrations"
+    }
+  ],
   "vars": {
     "STRIPE_PRICE_ID": "price_1TJZHkGCqwm95OGXjymU2Vuw",
     "LEGACY_PRICE_IDS": "",
