@@ -40,6 +40,8 @@ const json = (body: unknown, status = 200, extra: Record<string, string> = {}) =
 const fail = (message: string, status: number, code?: string) =>
   json({ error: message, ...(code ? { code } : {}) }, status);
 
+const STRIPE_TIMEOUT_MS = 20_000;
+
 class StripeError extends Error {
   constructor(public status: number, message: string) {
     super(message);
@@ -58,17 +60,35 @@ async function stripe(env: Env, method: "GET" | "POST", path: string, params: Re
   if (!env.STRIPE_SECRET_KEY) throw new StripeError(500, "Stripe is not configured");
   const encoded = form(params);
   const url = "https://api.stripe.com/v1" + path + (method === "GET" && encoded ? "?" + encoded : "");
-  const response = await fetch(url, {
-    method,
-    headers: {
-      authorization: "Bearer " + env.STRIPE_SECRET_KEY,
-      "content-type": "application/x-www-form-urlencoded",
-      "stripe-version": "2025-08-27.basil",
-    },
-    body: method === "POST" ? encoded : undefined,
-  });
-  const data: any = await response.json().catch(() => ({}));
+  const started = Date.now();
+  const route = path.split("/").slice(0, 3).join("/");
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      method,
+      headers: {
+        authorization: "Bearer " + env.STRIPE_SECRET_KEY,
+        "content-type": "application/x-www-form-urlencoded",
+        "stripe-version": "2025-08-27.basil",
+      },
+      body: method === "POST" ? encoded : undefined,
+      // Fail fast: a stalled Stripe call must not keep a buyer waiting for minutes.
+      // AbortSignal.timeout exists in Workers; some test environments (jsdom) lack it.
+      signal: typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(STRIPE_TIMEOUT_MS) : undefined,
+    });
+  } catch (error) {
+    console.error("stripe fetch failed", method, route, Date.now() - started + "ms", error instanceof Error ? error.name + ": " + error.message : String(error));
+    throw new StripeError(503, "Our payment provider did not respond. No charge was made. Please try again in a minute.");
+  }
+  const raw = await response.text().catch(() => "");
+  let data: any = {};
+  try {
+    data = raw ? JSON.parse(raw) : {};
+  } catch {
+    // Non-JSON body (e.g. a gateway error page); logged below.
+  }
   if (!response.ok) {
+    console.error("stripe error", method, route, response.status, Date.now() - started + "ms", `${data?.error?.type || ""} ${data?.error?.code || ""}`, raw.slice(0, 300));
     throw new StripeError(response.status, data?.error?.message || "Stripe request failed");
   }
   return data;
