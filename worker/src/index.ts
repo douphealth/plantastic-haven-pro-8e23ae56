@@ -73,7 +73,8 @@ async function stripe(env: Env, method: "GET" | "POST", path: string, params: Re
       },
       body: method === "POST" ? encoded : undefined,
       // Fail fast: a stalled Stripe call must not keep a buyer waiting for minutes.
-      signal: AbortSignal.timeout(STRIPE_TIMEOUT_MS),
+      // AbortSignal.timeout exists in Workers; some test environments (jsdom) lack it.
+      signal: typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(STRIPE_TIMEOUT_MS) : undefined,
     });
   } catch (error) {
     console.error("stripe fetch failed", method, route, Date.now() - started + "ms", error instanceof Error ? error.name + ": " + error.message : String(error));
