@@ -31,7 +31,7 @@ export const EMAIL_COURSES: EmailCourse[] = [
     emails: [
       {
         subject: "🌿 Day 1: The Golden Rule of Watering (Avoiding Root Rot)",
-        preheader: "90% of houseplants die from this one mistake. Here is how to fix it.",
+        preheader: "How to check root-zone moisture before you water.",
         readTime: "4 min read",
         content: "Learn how to sense soil moisture, avoid the calendar trap, and water deeply.",
         html: `
@@ -57,39 +57,37 @@ export const EMAIL_COURSES: EmailCourse[] = [
       <p style="margin-bottom: 20px;">Hello Plant Parent,</p>
       
       <p style="margin-bottom: 20px;">
-        Did you know that <strong>over 90% of indoor plant deaths</strong> are caused by overwatering? But overwatering isn't about giving a plant too much water at once. It's about watering <strong>too frequently</strong>, without letting the soil breathe.
+        Potting mix that stays wet can damage roots. How quickly it dries depends on the plant, light, potting mix, pot size and drainage. Check the mix instead of watering on a set schedule.
       </p>
       
       <p style="margin-bottom: 20px;">
-        When plant roots sit in waterlogged soil, they lose access to oxygen. They literally drown, leading to root rot. Once root rot sets in, the roots can no longer absorb moisture, and the plant will wilt—making you think it needs <em>more</em> water. It's a tragic cycle.
+        Waterlogged mix reduces oxygen around roots and can lead to rot. Damaged roots absorb less water, so a plant may wilt even when the mix is wet. Check below the surface before assuming wilt means thirst.
       </p>
       
       <!-- Pro Tip Box -->
       <div style="background-color: #f1f8f5; border-left: 4px solid #1d5c3f; padding: 20px; border-radius: 4px 12px 12px 4px; margin: 25px 0; font-size: 14px; color: #1c3629;">
         <strong style="color: #1d5c3f; display: block; margin-bottom: 5px;">💡 PRO TIP: The Chopstick Test</strong>
-        Don't trust the dry surface soil. Push a wooden chopstick or skewer 2–3 inches into the pot. Pull it out: if damp soil clings to it, hold off on watering. If it comes out clean and dry, it's time to irrigate!
+        The surface can look dry while the root zone is still damp. Check the mix below the surface, using a clean wooden skewer in deeper pots if useful. Compare what you find with your plant's moisture needs.
       </div>
 
-      <h3 style="font-size: 16px; font-weight: 600; color: #111d16; margin-top: 30px; margin-bottom: 12px;">Three Steps to Perfect Watering</h3>
+      <h3 style="font-size: 16px; font-weight: 600; color: #111d16; margin-top: 30px; margin-bottom: 12px;">When your plant needs water</h3>
       <ol style="padding-left: 20px; margin-bottom: 25px;">
-        <li style="margin-bottom: 10px;"><strong>Water Thoroughly:</strong> Pour water until it runs out of the drainage hole at the bottom. This flushes salt build-ups and guarantees all roots get moisture.</li>
-        <li style="margin-bottom: 10px;"><strong>Empty the Saucer:</strong> Never let your pot stand in drainage water for more than 15 minutes.</li>
-        <li style="margin-bottom: 10px;"><strong>Use Room-Temp Water:</strong> Freezing tap water shocks delicate tropical roots. Let water sit out for a few hours first.</li>
+        <li style="margin-bottom: 10px;"><strong>Water Thoroughly:</strong> For a typical houseplant in a draining pot, water the mix evenly until excess water drains from the bottom.</li>
+        <li style="margin-bottom: 10px;"><strong>Empty the Saucer:</strong> Let the pot drain, then empty the saucer or outer pot so the plant is not left sitting in water.</li>
+        <li style="margin-bottom: 10px;"><strong>Use Room-Temp Water:</strong> Use room-temperature water where practical.</li>
       </ol>
 
+      <p style="font-size: 13px;"><a href="https://extension.umd.edu/resource/overwatered-indoor-plants" target="_blank" rel="noreferrer" style="color: #15452e; text-decoration: underline;">University of Maryland Extension: Overwatered Indoor Plants</a></p>
+
       <a href="https://plantastichaven.com/dashboard" style="display: block; text-align: center; background: linear-gradient(135deg, #1d5c3f, #15452e); color: #ffffff; text-decoration: none; padding: 15px; border-radius: 8px; font-weight: 600; margin-top: 30px; box-shadow: 0 4px 12px rgba(29, 92, 63, 0.2);">
-        Track Your Watering Schedule
+        Explore plant care tools
       </a>
     </div>
 
     <!-- Footer -->
     <div style="background-color: #111d16; padding: 30px; text-align: center; color: #a3cbb5; font-size: 12px; border-top: 1px solid #1e3327;">
-      <p style="margin: 0 0 10px 0;">You are receiving this as part of your <strong>PlantasticHaven Pro</strong> membership.</p>
-      <p style="margin: 0 0 20px 0;">© 2026 PlantasticHaven. All rights reserved.</p>
-      <div style="font-size: 11px;">
-        <a href="#" style="color: #ecc94b; text-decoration: underline; margin-right: 15px;">Email Settings</a>
-        <a href="#" style="color: #ecc94b; text-decoration: underline;">Unsubscribe</a>
-      </div>
+      <p style="margin: 0 0 10px 0;">From the <strong>PlantasticHaven</strong> houseplant care library.</p>
+      <p style="margin: 0;">© 2026 PlantasticHaven. All rights reserved.</p>
     </div>
   </div>
 </div>

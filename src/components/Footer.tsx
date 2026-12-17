@@ -29,7 +29,7 @@ const Footer = forwardRef<HTMLElement>((_, ref) => {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
           <div className="md:col-span-1">
             <Link to="/" className="flex items-center gap-2 mb-3">
-              <img src={logoLeaf} alt="PlantasticHaven" width={28} height={28} className="w-7 h-7" />
+              <img src={logoLeaf} alt="" width={28} height={28} loading="lazy" decoding="async" className="w-7 h-7" />
               <span className="font-heading text-lg font-bold text-primary-foreground">
                 Plantastic<span className="text-[#d7e9ae]">Haven</span>
               </span>

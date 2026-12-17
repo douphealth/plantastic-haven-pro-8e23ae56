@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, BookOpen, CalendarDays, CheckCircle2, FileText, Leaf, Scan, ShieldCheck, Sprout, Droplets, Sun, ArrowUpRight, CircleHelp } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUpRight, BookOpen, CalendarDays, Droplets, FileText, Leaf, Scan, ShieldCheck, Sprout } from "lucide-react";
 import { readStoredCarePlan } from "@/lib/diagnosis";
 import { readAssessmentDraft } from "@/lib/assessmentDraft";
 import { useAuth } from "@/contexts/AuthContext";
@@ -8,8 +8,7 @@ import Navbar from "@/components/Navbar";
 import PricingSection from "@/components/PricingSection";
 import Footer from "@/components/Footer";
 import CarePreview from "@/components/shared/CarePreview";
-import { Button } from "@/components/ui/button";
-import heroPlants from "@/assets/hero-plants.jpg";
+import "./field-desk.css";
 
 const questions = [
   ["Is the plant assessment free?", "Yes. The seven-question assessment, rescue checklist, guides and printable PDF are available without signing up or entering a card."],
@@ -19,87 +18,98 @@ const questions = [
   ["Do I need a subscription?", "Pro is offered as a one-time purchase, with AI usage limits. There is no recurring subscription for this offer."],
 ];
 
+const proTools = [
+  { icon: Sprout, title: "My garden", body: "Keep individual plants and observations together.", to: "/my-garden" },
+  { icon: CalendarDays, title: "Care calendar", body: "Get reminders to check moisture, not to water by the clock.", to: "/care-calendar" },
+  { icon: Scan, title: "Plant identifier", body: "Explore possible species from a photo or description.", to: "/plant-identifier" },
+];
+
 export default function Index() {
   const { isPro } = useAuth();
   const [savedPlan] = useState(readStoredCarePlan);
   const [draft] = useState(readAssessmentDraft);
   const tasks = [
-    { icon: Leaf, title: "Something looks wrong", body: "Yellow leaves, drooping, brown tips or pests? Check the conditions before treating.", href: "/diagnose", action: draft ? "Resume assessment" : "Check my plant", tone: "mint", label: "Free assessment" },
-    { icon: FileText, title: "Make a care plan", body: "Take a practical seven-day rescue checklist offline, with space for your observations.", href: savedPlan ? "/care-plan" : "/free-pdf", action: savedPlan ? "Open saved plan" : "Preview a report", tone: "clay", label: "Free guide" },
-    { icon: BookOpen, title: "Learn what plants need", body: "Search the species reference library and explore watering, light, soil and pests.", href: "/guides", action: "Explore the library", tone: "gold", label: "Free reference" },
+    { icon: Leaf, title: "Check a plant", body: "Use its leaves, light and root-zone conditions to narrow down what might be wrong.", href: "/diagnose", action: draft ? "Resume assessment" : "Check my plant", label: "Assess" },
+    { icon: FileText, title: "Take your plan offline", body: "Print a seven-day checklist with room for notes, or return to your saved progress.", href: savedPlan ? "/care-plan" : "/free-pdf", action: savedPlan ? "Open saved plan" : "Preview a report", label: "Act" },
+    { icon: BookOpen, title: "Find a care reference", body: "Search the library by common or scientific name and see species-specific advice.", href: "/guides", action: "Explore the library", label: "Learn" },
   ];
-  const proTools = [
-    { icon: Sprout, title: "My garden", body: "Keep individual plants, notes and observations organized.", to: "/my-garden" },
-    { icon: CalendarDays, title: "Care calendar", body: "Know when to check moisture and record actual care.", to: "/care-calendar" },
-    { icon: Scan, title: "Plant identifier", body: "Explore likely species from a photo or description.", to: "/plant-identifier" },
-  ];
-  return <div className="min-h-screen flex flex-col bg-background">
-    <Navbar />
-    <main id="main-content" className="flex-1 pc-landing pc-v2-landing" data-product-design="botanical-studio-v2">
-      <section className="pc-v2-shell pt-24 pb-10 sm:pt-28 sm:pb-14">
-        <div className="pc-v2-hero">
-          <div className="pc-v2-hero-copy">
-            <div className="pc-v2-kicker"><Sprout className="h-4 w-4" aria-hidden="true"/> Your personal plant care companion</div>
-            <h1 className="pc-v2-display">Happier plants.<br/><em>Better days.</em></h1>
-            <p className="pc-v2-intro">Less guesswork, more growing. Understand what your houseplant is telling you and get a clear plan for what to do next.</p>
-            <div className="pc-v2-hero-actions">
-              <Link className="pc-v2-primary" to="/diagnose">{draft ? "Continue free plant check" : "Start free plant check"}<ArrowRight className="h-5 w-5 shrink-0" aria-hidden="true"/></Link>
-              <Link className="pc-v2-secondary" to={savedPlan ? "/care-plan" : "/free-pdf"}>{savedPlan ? "Continue my plan" : "See a sample care guide"}<ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true"/></Link>
-            </div>
-            <div className="pc-v2-proof">{["No account", "No card", "Seven questions"].map(t=><span key={t}><CheckCircle2 className="h-4 w-4" aria-hidden="true"/>{t}</span>)}</div>
-            {draft && <p className="pc-v2-resume">Saved assessment: <strong>{draft.answers.plantName}</strong> · Question {draft.step} of 7</p>}
-            {isPro && <Link className="pc-v2-resume inline-flex items-center gap-2 underline underline-offset-4" to="/dashboard">Open my Pro workspace <ArrowRight className="h-4 w-4"/></Link>}
-          </div>
-          <div className="pc-v2-hero-photo">
-            <img src={heroPlants} alt="Lush indoor houseplants" fetchPriority="high" decoding="async" />
-            <div className="pc-v2-photo-label"><span className="pc-v2-photo-dot"/> THE CARE STUDIO</div>
-            <div className="pc-v2-photo-note">
-              <span className="pc-v2-note-icon"><Droplets className="h-5 w-5" aria-hidden="true"/></span>
-              <div><p className="text-xs font-semibold tracking-wider uppercase text-primary">A little care science</p><p className="mt-1 font-heading text-lg font-bold leading-tight">Wilting is not always thirst.</p><p className="mt-2 text-sm leading-relaxed text-muted-foreground">Check moisture below the surface before reaching for the watering can.</p></div>
-            </div>
-          </div>
+
+  return <div className="pc-desk-page min-h-screen flex flex-col">
+    <a className="pc-desk-skip" href="#main-content">Skip to content</a>
+    <Navbar fieldDesk />
+    <main id="main-content" tabIndex={-1} className="pc-desk flex-1" data-product-design="field-desk-v3">
+      <section className="pc-desk-shell pc-desk-hero" aria-labelledby="pc-desk-heading">
+        <div className="pc-desk-mast">
+          <span><Leaf aria-hidden="true" size={14} /> The houseplant care studio</span>
+          <span>Field desk <span className="pc-desk-mast-slash">/</span> 01</span>
         </div>
-        <div className="pc-v2-feature-strip">
-          <div><Leaf aria-hidden="true"/><span><strong>Understand</strong><small>Likely causes, not guesses</small></span></div>
-          <div><CalendarDays aria-hidden="true"/><span><strong>Take action</strong><small>Seven-day rescue checklist</small></span></div>
-          <div><ShieldCheck aria-hidden="true"/><span><strong>Stay in control</strong><small>Free tools, no sign-up</small></span></div>
+        <div className="pc-desk-cover">
+          <div className="pc-desk-cover-copy">
+            <h1 id="pc-desk-heading">Read the signs.<br /><em>Help it thrive.</em></h1>
+            <p className="pc-desk-intro">Yellow leaves, drooping or brown tips? Answer seven questions to get a seven-day rescue plan for your houseplant.</p>
+            <div className="pc-desk-actions">
+              <Link className="pc-desk-action pc-desk-action-primary" to="/diagnose">{draft ? "Continue free plant check" : "Start free plant check"}<ArrowRight aria-hidden="true" size={19} /></Link>
+              <a className="pc-desk-action pc-desk-action-quiet" href="#care-preview-heading">Try example<ArrowDown aria-hidden="true" size={16} /></a>
+            </div>
+            <ul className="pc-desk-proof" aria-label="Free plant check details">
+              <li><ShieldCheck size={16} aria-hidden="true" /> No sign-up or card</li>
+              <li><FileText size={16} aria-hidden="true" /> Printable checklist</li>
+            </ul>
+            {draft && <p className="pc-desk-state">Saved assessment: <strong>{draft.answers.plantName}</strong> · Question {draft.step} of 7</p>}
+            {savedPlan && <Link className="pc-desk-state pc-desk-text-link" to="/care-plan">Continue my saved plan <ArrowRight size={16} aria-hidden="true" /></Link>}
+            {isPro && <Link className="pc-desk-state pc-desk-text-link" to="/dashboard">Open my Pro workspace <ArrowRight size={16} aria-hidden="true" /></Link>}
+          </div>
+          <CarePreview />
         </div>
       </section>
-      <section aria-labelledby="task-heading" className="pc-v2-shell pb-14 sm:pb-20">
-        <div className="pc-v2-section-head"><div><p className="ph-eyebrow">01 / Your next step</p><h2 id="task-heading" className="pc-v2-heading">What does your plant need?</h2></div><p>Choose the task that matters today. You can start with one plant, or build a routine for your entire collection.</p></div>
-        <div className="pc-v2-task-grid">
-          {tasks.map(({icon:Icon,title,body,href,action,tone,label})=><Link key={title} to={href} className={"pc-v2-task pc-v2-task-"+tone}>
-            <div className="pc-v2-task-top"><span className="pc-v2-task-icon"><Icon aria-hidden="true"/></span><span className="pc-v2-task-label">{label}</span></div>
-            <h3>{title}</h3><p>{body}</p><span className="pc-v2-task-action">{action}<ArrowUpRight className="h-5 w-5 shrink-0" aria-hidden="true"/></span>
+
+      <section aria-labelledby="task-heading" className="pc-desk-tools">
+        <div className="pc-desk-shell">
+          <div className="pc-desk-section-head">
+            <div><p className="pc-desk-kicker"><span>01</span> Free tools</p><h2 id="task-heading">One plant. A clear next step.</h2></div>
+            <p>Start with a plant check, print your plan, or find out what a particular species needs.</p>
+          </div>
+          <div className="pc-desk-tool-grid">
+            {tasks.map(({ icon: Icon, title, body, href, action, label }, i) => <Link key={title} to={href} className="pc-desk-tool">
+              <div className="pc-desk-tool-top"><span><Icon size={20} aria-hidden="true" /></span><small>0{i + 1} / {label}</small></div>
+              <h3>{title}</h3>
+              <p>{body}</p>
+              <span className="pc-desk-tool-action">{action}<ArrowUpRight size={19} aria-hidden="true" /></span>
+            </Link>)}
+          </div>
+          {savedPlan && <div className="pc-desk-saved"><div><p className="pc-desk-kicker">Saved on this device</p><h3>{savedPlan.plantName}</h3><p>{savedPlan.checklistState.filter(Boolean).length} of {savedPlan.rescueDays.length} steps completed</p></div><Link className="pc-desk-action pc-desk-action-primary" to="/care-plan">Continue plan <ArrowRight size={18} aria-hidden="true" /></Link></div>}
+        </div>
+      </section>
+
+      <section className="pc-desk-method" aria-labelledby="pc-desk-method-heading">
+        <div className="pc-desk-shell pc-desk-method-grid">
+          <div><p className="pc-desk-kicker"><span>02</span> A better habit</p><h2 id="pc-desk-method-heading">Look first.<br />Then act.</h2><p>Wilting can happen in dry or wet potting mix. Look at root-zone moisture, light and drainage before deciding what to change.</p><Link className="pc-desk-text-link" to="/guides?article=survival-guide&day=0">Read the watering lesson <ArrowUpRight size={17} aria-hidden="true" /></Link></div>
+          <div className="pc-desk-method-note">
+            <Droplets size={28} aria-hidden="true" /><div><h3>Check, don’t just water.</h3><p>A calendar can remind you to look. It can’t tell you whether the root zone is ready for water.</p></div>
+          </div>
+        </div>
+      </section>
+
+      <section className="pc-desk-shell pc-desk-workspace" aria-labelledby="pc-desk-workspace-heading">
+        <div className="pc-desk-section-head">
+          <div><p className="pc-desk-kicker"><span>03</span> Optional Pro workspace</p><h2 id="pc-desk-workspace-heading">Care for the whole collection.</h2></div>
+          <p>Keep a garden journal and check reminders. The rescue tools stay free.</p>
+        </div>
+        <div className="pc-desk-workspace-row">
+          {proTools.map(({ icon: Icon, title, body, to }) => <Link key={to} to={isPro ? to : "/settings"} className="pc-desk-workspace-link">
+            <Icon size={21} aria-hidden="true" /><div><h3>{title}</h3><p>{body}</p></div><ArrowUpRight size={18} aria-hidden="true" />
           </Link>)}
         </div>
-        {savedPlan && <div className="pc-v2-saved"><div><p className="ph-eyebrow">Your saved rescue plan</p><h3 className="mt-2 font-heading text-2xl font-bold break-words">{savedPlan.plantName}</h3><p className="mt-1 text-sm text-muted-foreground">{savedPlan.checklistState.filter(Boolean).length} of {savedPlan.rescueDays.length} steps completed</p></div><Button asChild size="lg" className="rounded-full"><Link to="/care-plan">Continue plan <ArrowRight/></Link></Button></div>}
+        <p className="pc-desk-workspace-note">Garden records stay in this browser. Export a backup before switching devices. Confirm any suggested plant identity before following species-specific advice.</p>
       </section>
-      <div className="pc-v2-preview-wrap"><CarePreview /></div>
-      <section className="pc-v2-shell py-14 sm:py-24">
-        <div className="pc-v2-section-head"><div><p className="ph-eyebrow">02 / Grow with a routine</p><h2 className="pc-v2-heading">Meet your plant workspace.</h2></div><p>Go beyond a single rescue plan. Pro brings your garden, reminders and species discovery together with one purchase.</p></div>
-        <div className="pc-v2-workspace-grid">
-          <article className="pc-v2-editorial">
-            <div className="pc-v2-editorial-image"><img src={heroPlants} alt="" loading="lazy" decoding="async"/></div>
-            <div className="pc-v2-editorial-copy"><span>PLANTASTIC HAVEN / PRO</span><h3>Make space for a greener life.</h3><p>Track what your plants need, what you've done, and what you should check next.</p><Link to={isPro ? "/dashboard" : "/settings"}>{isPro ? "Open workspace" : "Discover Pro"}<ArrowRight className="h-4 w-4"/></Link></div>
-          </article>
-          <div className="pc-v2-pro-list">
-            {proTools.map(({icon:Icon,title,body,to})=><Link key={to} to={isPro ? to : "/settings"} className="pc-v2-pro-row"><span className="pc-v2-task-icon"><Icon aria-hidden="true"/></span><div><h3>{title}</h3><p>{body}</p></div><ArrowUpRight className="h-5 w-5 shrink-0" aria-hidden="true"/></Link>)}
-            <p className="text-xs text-muted-foreground leading-relaxed px-2">Your records are stored in this browser. Export a backup before changing devices. AI identification offers suggestions, not guaranteed results.</p>
-          </div>
-        </div>
-      </section>
-      <section className="pc-v2-method"><div className="pc-v2-shell pc-v2-method-grid">
-        <div><span className="pc-v2-kicker"><Sun className="h-4 w-4" aria-hidden="true"/> Care with evidence</span><h2>Small checks.<br/>Healthier habits.</h2><p>Notice the conditions, make one considered change, and observe how the plant responds.</p></div>
-        <div>{[{icon:Droplets,title:"Check before watering",body:"Look at root-zone moisture and drainage, not just the calendar."},{icon:BookOpen,title:"Use species references",body:"Match the plant before following species-specific advice."},{icon:ShieldCheck,title:"Understand the limits",body:"Care guidance is not a laboratory diagnosis. AI results need confirmation."}].map(({icon:Icon,title,body})=><article key={title}><Icon className="h-6 w-6 shrink-0" aria-hidden="true"/><div><h3>{title}</h3><p>{body}</p></div></article>)}</div>
-      </div></section>
-      <PricingSection/>
-      <section className="pc-v2-shell py-14 sm:py-20">
-        <div className="pc-v2-section-head"><div><p className="ph-eyebrow"><CircleHelp className="h-4 w-4"/> 03 / Helpful answers</p><h2 className="pc-v2-heading">Good to know.</h2></div><p>Clear answers about your plant care, your data and Pro access.</p></div>
-        <div className="pc-v2-faq">{questions.map(([q,a])=><details key={q}><summary>{q}<span aria-hidden="true">+</span></summary><p>{a}</p></details>)}</div>
-        <p className="mt-7 text-sm text-muted-foreground">Read our <Link to="/privacy" className="text-primary underline">Privacy Policy</Link> and <Link to="/terms" className="text-primary underline">Terms</Link> for more information.</p>
+
+      <PricingSection />
+
+      <section className="pc-desk-shell pc-desk-faq" aria-labelledby="pc-desk-faq-heading">
+        <div><p className="pc-desk-kicker"><span>04</span> Field notes</p><h2 id="pc-desk-faq-heading">Good to know.</h2><p className="pc-desk-legal">Read the <Link to="/privacy">Privacy Policy</Link> and <Link to="/terms">Terms</Link>.</p></div>
+        <div className="pc-desk-questions">{questions.map(([q, a]) => <details key={q}><summary>{q}<span aria-hidden="true">+</span></summary><p>{a}</p></details>)}</div>
       </section>
     </main>
-    <Footer/>
+    <Footer />
   </div>;
 }
