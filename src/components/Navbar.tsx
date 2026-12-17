@@ -6,12 +6,12 @@ import { Sheet, SheetContent, SheetTitle, SheetDescription, SheetTrigger } from 
 import { useAuth } from "@/contexts/AuthContext";
 
 const navLinks = [{label:"Plant check",href:"/diagnose"},{label:"Care plan",href:"/care-plan"},{label:"Free PDF",href:"/free-pdf"},{label:"Guides",href:"/guides"}];
-const Navbar=()=>{
+const Navbar=({fieldDesk=false}:{fieldDesk?:boolean})=>{
   const [open,setOpen]=useState(false);
   const {pathname}=useLocation();
   const {isPro}=useAuth();
   const links=[...navLinks,{label:isPro?"My workspace":"Pro",href:isPro?"/dashboard":"/settings"}];
-  return <header className="pc-v2-nav fixed top-0 inset-x-0 z-40 border-b border-border bg-background/95 backdrop-blur-md">
+  return <header className={"pc-v2-nav top-0 inset-x-0 z-40 border-b border-border bg-background/95 backdrop-blur-md "+(fieldDesk?"pc-desk-nav relative":"fixed")}>
     <nav aria-label="Main navigation" className="mx-auto max-w-7xl px-5 sm:px-8 flex h-[68px] items-center justify-between gap-4">
       <Link to="/" className="flex items-center gap-2 shrink-0" aria-label="PlantasticHaven ProCare home">
         <span className="pc-v2-brandmark"><Leaf className="h-5 w-5" aria-hidden="true"/></span>

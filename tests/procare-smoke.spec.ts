@@ -5,15 +5,13 @@ const fit=async(page:Page)=>expect.poll(()=>page.evaluate(()=>document.documentE
 test.beforeEach(async({page,baseURL})=>{
   test.skip(!localOnly(baseURL),"These isolated fixture tests must never run against production.");
   // Prevent a test from sending a real checkout request or using live payment credentials.
-  await page.route("**/api/checkout",route=>route.abort());
-  await page.route("**/api/verify",route=>route.abort());
-  await page.route("**/api/restore**",route=>route.abort());
+  await page.route("**/api/**",route=>route.abort());
 });
 test("free assessment, saved checklist and mobile-friendly report",async({page},testInfo)=>{
   await page.goto("/");
-  await expect(page.getByRole("heading",{level:1})).toContainText("Happier plants");
-  await expect(page.locator('[data-product-design="botanical-studio-v2"]')).toBeVisible();
-  await expect(page.getByRole("heading",{name:"What does your plant need?"})).toBeVisible();
+  await expect(page.getByRole("heading",{level:1})).toContainText("Read the signs.");
+  await expect(page.locator('[data-product-design="field-desk-v3"]')).toBeVisible();
+  await expect(page.getByRole("heading",{name:"One plant. A clear next step."})).toBeVisible();
   await fit(page);
   await testInfo.attach("landing",{body:await page.screenshot({fullPage:true}),contentType:"image/png"});
   if(testInfo.project.name.includes("mobile")){
@@ -21,6 +19,7 @@ test("free assessment, saved checklist and mobile-friendly report",async({page},
     await expect(page.getByRole("dialog")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).not.toBeVisible();
+    await expect(page.getByRole("button",{name:"Open navigation"})).toBeFocused();
   }
   await page.getByRole("link",{name:"Start free plant check",exact:true}).click();
   await expect(page).toHaveURL(/\/diagnose$/);
@@ -88,11 +87,24 @@ test("isolated Pro workspace and identifier result/error states",async({page},te
 
 test("interactive care preview changes advice without saving a plan",async({page})=>{
   await page.goto("/");
+  await expect(page.getByRole("heading",{level:1})).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link",{name:"Skip to content"})).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("main")).toBeFocused();
+  await page.getByRole("link",{name:"Try example",exact:true}).press("Enter");
+  await expect(page.getByRole("heading",{name:"The observation desk"})).toBeFocused();
   const report=page.getByRole("article",{name:"Example care plan"});
   await expect(report.getByRole("heading",{level:3})).toContainText("Overwatering");
-  await page.getByRole("button",{name:"Wilting + dry soil",exact:true}).click();
+  await page.getByRole("button",{name:"Wilting + dry soil",exact:true}).press("Space");
   await expect(report.getByRole("heading",{level:3})).toContainText("Dehydration");
   await expect(page.getByRole("button",{name:"Wilting + dry soil",exact:true})).toHaveAttribute("aria-pressed","true");
+  await expect(page.getByText("Bone dry",{exact:true})).toBeVisible();
+  await page.getByRole("button",{name:"Yellow leaves + low light",exact:true}).press("Enter");
+  await expect(report.getByRole("heading",{level:3})).toContainText("Possible insufficient light");
+  await expect(page.getByText("Yellowing leaves",{exact:true})).toBeVisible();
+  await report.getByText("Why this advice?",{exact:true}).press("Enter");
+  await expect(report.getByRole("link",{name:"NC State Extension reference"})).toBeVisible();
   await expect(report.getByRole("link",{name:"NC State Extension reference"})).toHaveAttribute("href",/plants\.ces\.ncsu\.edu/);
   expect(await page.evaluate(()=>localStorage.getItem("plantastichaven_care_plan"))).toBeNull();
   await fit(page);
@@ -108,4 +120,56 @@ test("species library search opens a prefilled assessment",async({page})=>{
   await reference.getByRole("link",{name:"Check this plant"}).click();
   await expect(page.getByRole("textbox",{name:"Plant name"})).toHaveValue("Monstera deliciosa");
   await fit(page);
+});
+
+test("wet-root assessment preserves checklist and printer handoff", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Start free plant check", exact: true }).click();
+  const answers = ["Monstera deliciosa", "Leaves drooping or wilting down", "Bright Indirect (well-lit, next to a window but no direct rays)", "Every 2–3 days", "No, it has no drainage holes (closed bottom)", "Soggy / muddy (dripping wet)", "Complete Beginner (I own 1–2 plants)"];
+  for (const [i, name] of answers.entries()) {
+    await page.getByRole("button", { name, exact: true }).click();
+    await page.getByRole("button", { name: i === 6 ? "Get Diagnosis" : "Next", exact: true }).click();
+  }
+  await expect(page.getByRole("heading", { name: /Assessment for Monstera/ })).toContainText(/overwatering/i);
+  await page.goto("/care-plan");
+  await page.getByRole("checkbox", { name: "Day 1", exact: true }).check();
+  await page.reload();
+  await expect(page.getByRole("checkbox", { name: "Day 1", exact: true })).toBeChecked();
+  await page.goto("/free-pdf");
+  await page.getByRole("textbox", { name: "Your notes" }).fill("Check before watering.");
+  await page.getByRole("button", { name: "Warm clay", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Warm clay", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("region", { name: "Report preview" }).getByText("Check before watering.", { exact: true })).toBeVisible();
+  await page.evaluate(() => {
+    const source = window.document.createElement.bind(window.document);
+    window.document.createElement = ((name: string, ...args: [ElementCreationOptions?]) => {
+      const element = source(name, ...args);
+      if (name.toLowerCase() === "iframe") element.addEventListener("load", () => {
+        const frame = element as HTMLIFrameElement;
+        if (!frame.contentWindow) return;
+        frame.contentWindow.print = () => {
+          document.documentElement.dataset.printedNotes =
+            frame.contentDocument?.body.innerText.includes("Check before watering.") ? "yes" : "no";
+        };
+      }, { once: true });
+      return element;
+    }) as typeof window.document.createElement;
+  });
+  await page.getByRole("button", { name: "Print / Save as PDF", exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-printed-notes", "yes");
+  await fit(page);
+});
+
+test("watering guide shows sourced advice without fake subscription links", async ({ page }) => {
+  await page.goto("/guides?article=survival-guide&day=0");
+  await expect(page.getByRole("heading", { name: /The Golden Rule of Watering: Ditch the Calendar/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: "University of Maryland Extension: Overwatered Indoor Plants" })).toHaveAttribute("href", "https://extension.umd.edu/resource/overwatered-indoor-plants");
+  await expect(page.getByText(/90% of (?:indoor plant deaths|houseplants)/)).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Unsubscribe", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Email Settings", exact: true })).toHaveCount(0);
+  await page.getByRole("searchbox", { name: "Find a plant by common or scientific name" }).fill("Chlorophytum comosum");
+  const reference = page.getByRole("article", { name: "Selected species care reference" });
+  await expect(reference.getByRole("heading", { name: "Spider plant", exact: true })).toBeVisible();
+  await reference.getByRole("link", { name: "Check this plant" }).click();
+  await expect(page.getByRole("textbox", { name: "Plant name" })).toHaveValue("Chlorophytum comosum");
 });
