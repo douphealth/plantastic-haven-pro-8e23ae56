@@ -251,7 +251,7 @@ async function checkout(request: Request, env: Env) {
   }
 
   const meta = { app: "plantastic-procare", entitlement: "pro" };
-  const session = await stripe(env, "POST", "/checkout/sessions", {
+  const params = {
     mode: "payment",
     "line_items[0][price]": env.STRIPE_PRICE_ID,
     "line_items[0][quantity]": 1,
@@ -265,6 +265,14 @@ async function checkout(request: Request, env: Env) {
     "payment_intent_data[metadata][app]": meta.app,
     "payment_intent_data[metadata][entitlement]": meta.entitlement,
     "payment_intent_data[description]": "PlantasticHaven Pro (lifetime)",
+  };
+  // The Stripe account is shared by several brands, so its public name is not this site's.
+  // Show the brand on this Checkout page only. Stripe documents this field for API versions newer
+  // than the one pinned above: if it is refused (400, nothing created), sell without it.
+  const branded = { ...params, "branding_settings[display_name]": "PlantasticHaven" };
+  const session = await stripe(env, "POST", "/checkout/sessions", branded).catch((error) => {
+    if (!(error instanceof StripeError) || error.status !== 400) throw error;
+    return stripe(env, "POST", "/checkout/sessions", params);
   });
   if (!session.url) return fail("Stripe did not return a checkout page. Please try again.", 502);
   return json({ url: session.url });

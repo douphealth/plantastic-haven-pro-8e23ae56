@@ -75,6 +75,12 @@ describe("payment and entitlement security invariants", () => {
     expect(app).toContain("<PremiumRoute>");
   });
 
+  it("brands Checkout as PlantasticHaven, not the shared Stripe account's name, and still sells if Stripe refuses that field", () => {
+    const worker = read("worker/src/index.ts");
+    expect(worker).toContain('"branding_settings[display_name]": "PlantasticHaven"');
+    expect(worker).toMatch(/error\.status !== 400\) throw error;\s+return stripe\(env, "POST", "\/checkout\/sessions", params\)/);
+  });
+
   it("does not pretend to send care-sequence email", () => {
     const source = read("src/pages/EmailSequences.tsx");
     expect(source).toContain("Nothing here sends email");
